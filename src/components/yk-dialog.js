@@ -26,9 +26,15 @@
  * (or `aria-labelledby`); `aria-label` is the reliable choice because an idref
  * does not cross the shadow boundary.
  *
+ * A trigger can drive the dialog declaratively with `commandfor` and
+ * `command` set to `show-modal`, `close`, or `toggle`. Native invoker commands
+ * do not act on a custom element, so the component handles those three values
+ * through one delegated click listener per document. The listener ignores a
+ * canceled click or a target that is not a `yk-dialog`.
+ *
  * ```html
  * <script type="module" src="./index.js"></script>
- * <yk-button id="open">Delete</yk-button>
+ * <yk-button commandfor="confirm" command="show-modal">Delete</yk-button>
  * <yk-dialog id="confirm" aria-label="Delete this target?">
  *   <h2 slot="header">Delete this target?</h2>
  *   <p>This also deletes its example sentences.</p>
@@ -37,11 +43,6 @@
  *     <button value="confirm">Delete</button>
  *   </form>
  * </yk-dialog>
- * <script type="module">
- *   document.getElementById('open').addEventListener('click', () => {
- *     document.getElementById('confirm').showModal();
- *   });
- * </script>
  * ```
  */
 import '../base.js';
@@ -152,6 +153,14 @@ class YKDialog extends HTMLElement {
     // Reflect the closed state synchronously, so a still-queued open from
     // connectedCallback cannot reopen a dialog that has already been closed.
     this.toggleAttribute('open', false);
+  }
+
+  toggle() {
+    if (this.open) {
+      this.close();
+    } else {
+      this.showModal();
+    }
   }
 
   #syncOpen() {
@@ -265,6 +274,32 @@ class YKDialog extends HTMLElement {
     }
   }
 }
+
+// One delegated listener per document lets any element open or close a
+// dialog with the invoker command attributes, including content parsed after
+// this module loads. Native invoker commands stop at the custom element
+// boundary, so `show-modal`, `close`, and `toggle` are handled here.
+document.addEventListener('click', (event) => {
+  if (event.defaultPrevented || event.button !== 0) return;
+  if (!(event.target instanceof Element)) return;
+  const invoker = event.target.closest('[commandfor]');
+  if (!invoker) return;
+  const target = document.getElementById(invoker.getAttribute('commandfor'));
+  if (!(target instanceof YKDialog)) return;
+  switch (invoker.getAttribute('command')) {
+    case 'show-modal':
+      target.showModal();
+      break;
+    case 'close':
+      target.close();
+      break;
+    case 'toggle':
+      target.toggle();
+      break;
+    default:
+      break;
+  }
+});
 
 if (!customElements.get('yk-dialog')) {
   customElements.define('yk-dialog', YKDialog);
