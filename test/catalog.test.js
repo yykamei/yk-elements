@@ -17,7 +17,7 @@ const VARIATIONS = {
   'yk-container': 3,
   'yk-button': 8,
   'yk-link': 6,
-  'yk-badge': 5,
+  'yk-badge': 7,
   'yk-card': 4,
   'yk-stat': 3,
   'yk-header': 5,
