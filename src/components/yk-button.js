@@ -16,7 +16,11 @@
  * Set `loading` to mark the button busy: it shows a spinner after the label,
  * sets `aria-busy` on the internal button, and disables it until the attribute
  * is removed. `loading` is independent of `disabled`, so clearing it re-enables
- * the button only when `disabled` is absent and the form is not disabled.
+ * the button only when `disabled` is absent and the form is not disabled. A
+ * `type="submit"` button with an owning form also sets `loading` itself when
+ * that form submits, unless a listener cancels the submission, and clears that
+ * automatic state when the page is restored from the back-forward cache; a
+ * manually set `loading` is left under the consumer's control.
  *
  * Unlike a native submit button, yk-button never becomes the form's
  * default button, so implicit Enter-key submission does not fire it in
@@ -35,6 +39,17 @@ import { ensureShadow } from '../dsd.js';
 import coreSheet from './button-core.css' with { type: 'css' };
 import sheet from './yk-button.css' with { type: 'css' };
 
+// Buttons the component put into the loading state itself. A manual `loading`
+// stays under the consumer's control and survives a back-forward restore.
+const autoLoading = new Set();
+
+window.addEventListener('pageshow', () => {
+  for (const button of autoLoading) {
+    button.loading = false;
+  }
+  autoLoading.clear();
+});
+
 class YKButton extends HTMLElement {
   static formAssociated = true;
 
@@ -45,6 +60,19 @@ class YKButton extends HTMLElement {
   #internals;
 
   #formDisabled = false;
+
+  #form;
+
+  #onFormSubmit = (event) => {
+    if (this.type !== 'submit') return;
+    // A later submit listener may cancel the navigation, so decide after the
+    // event finishes dispatching instead of at this listener's turn.
+    queueMicrotask(() => {
+      if (event.defaultPrevented || !this.isConnected) return;
+      this.loading = true;
+      autoLoading.add(this);
+    });
+  };
 
   constructor() {
     super();
@@ -76,7 +104,22 @@ class YKButton extends HTMLElement {
     } else if (name === 'loading') {
       this.#syncDisabled();
       this.#syncLoading();
+      if (!this.hasAttribute('loading')) {
+        autoLoading.delete(this);
+      }
     }
+  }
+
+  formAssociatedCallback(form) {
+    this.#form?.removeEventListener('submit', this.#onFormSubmit);
+    this.#form = form;
+    form?.addEventListener('submit', this.#onFormSubmit);
+  }
+
+  disconnectedCallback() {
+    this.#form?.removeEventListener('submit', this.#onFormSubmit);
+    this.#form = null;
+    autoLoading.delete(this);
   }
 
   formDisabledCallback(disabled) {
