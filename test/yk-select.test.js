@@ -234,6 +234,122 @@ test('updates the form value when the selection changes', async () => {
   expect(new FormData(form).get('part')).toBe('verb');
 });
 
+test('submits the owner form when auto-submit is set', async () => {
+  const form = document.createElement('form');
+  const host = makeSelect(
+    '<option value="noun" selected>noun</option>',
+    '<option value="verb">verb</option>',
+  );
+  host.setAttribute('name', 'part');
+  host.setAttribute('auto-submit', '');
+  const submissions = [];
+  form.addEventListener('submit', (event) => {
+    submissions.push(event);
+    event.preventDefault();
+  });
+  form.append(host);
+  document.body.appendChild(form);
+  await frame();
+
+  const select = selectOf(host);
+  select.value = 'verb';
+  select.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+
+  expect(submissions.length).toBe(1);
+});
+
+test('keeps the owner form idle without auto-submit', async () => {
+  const form = document.createElement('form');
+  const host = makeSelect(
+    '<option value="noun" selected>noun</option>',
+    '<option value="verb">verb</option>',
+  );
+  host.setAttribute('name', 'part');
+  const submissions = [];
+  form.addEventListener('submit', (event) => {
+    submissions.push(event);
+    event.preventDefault();
+  });
+  form.append(host);
+  document.body.appendChild(form);
+  await frame();
+
+  const select = selectOf(host);
+  select.value = 'verb';
+  select.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+
+  expect(submissions.length).toBe(0);
+});
+
+test('does not submit when auto-submit is set without an owner form', async () => {
+  const host = makeSelect(
+    '<option value="noun" selected>noun</option>',
+    '<option value="verb">verb</option>',
+  );
+  host.setAttribute('auto-submit', '');
+  await frame();
+
+  const select = selectOf(host);
+  select.value = 'verb';
+
+  expect(() => {
+    select.dispatchEvent(
+      new Event('change', { bubbles: true, composed: true }),
+    );
+  }).not.toThrow();
+});
+
+test('submits on change, not on input', async () => {
+  const form = document.createElement('form');
+  const host = makeSelect(
+    '<option value="noun" selected>noun</option>',
+    '<option value="verb">verb</option>',
+  );
+  host.setAttribute('name', 'part');
+  host.setAttribute('auto-submit', '');
+  const submissions = [];
+  form.addEventListener('submit', (event) => {
+    submissions.push(event);
+    event.preventDefault();
+  });
+  form.append(host);
+  document.body.appendChild(form);
+  await frame();
+
+  const select = selectOf(host);
+  select.value = 'verb';
+  select.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+  expect(submissions.length).toBe(0);
+
+  select.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+  expect(submissions.length).toBe(1);
+});
+
+test('keeps auto-submit after the owner form resets', async () => {
+  const form = document.createElement('form');
+  const host = makeSelect(
+    '<option value="noun" selected>noun</option>',
+    '<option value="verb">verb</option>',
+  );
+  host.setAttribute('name', 'part');
+  host.setAttribute('auto-submit', '');
+  const submissions = [];
+  form.addEventListener('submit', (event) => {
+    submissions.push(event);
+    event.preventDefault();
+  });
+  form.append(host);
+  document.body.appendChild(form);
+  await frame();
+
+  form.reset();
+  const select = selectOf(host);
+  select.value = 'verb';
+  select.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+
+  expect(submissions.length).toBe(1);
+});
+
 test('surfaces valueMissing for a required empty selection and blocks submission', () => {
   const form = document.createElement('form');
   const host = makeSelect(

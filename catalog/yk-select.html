@@ -125,6 +125,23 @@
   &lt;/yk-vstack&gt;
 &lt;/form&gt;</code></pre>
         </figure>
+        <figure>
+          <figcaption>auto-submit</figcaption>
+          <yk-pad style="--yk-pad-padding: var(--yk-space-lg)">
+            <form onsubmit="event.preventDefault()">
+              <yk-select name="sort" aria-label="Sort" auto-submit>
+                <option value="new">Newest</option>
+                <option value="old">Oldest</option>
+              </yk-select>
+            </form>
+          </yk-pad>
+          <pre><code>&lt;form onsubmit="event.preventDefault()"&gt;
+  &lt;yk-select name="sort" aria-label="Sort" auto-submit&gt;
+    &lt;option value="new"&gt;Newest&lt;/option&gt;
+    &lt;option value="old"&gt;Oldest&lt;/option&gt;
+  &lt;/yk-select&gt;
+&lt;/form&gt;</code></pre>
+        </figure>
         </yk-vstack>
       </main>
 

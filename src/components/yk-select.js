@@ -13,7 +13,9 @@
  * form-associated, mirrors `required` validation through ElementInternals,
  * supports disabled form/fieldset ancestors, is labelable, and reset restores
  * the option marked `selected`. Like a native select there is no value content
- * attribute; the `value` property reads and selects the current option.
+ * attribute; the `value` property reads and selects the current option. Set
+ * `auto-submit` to submit the owning form on the native `change` event, for
+ * filters and page-size pickers; a programmatic value change does not submit.
  *
  * ```html
  * <script type="module" src="./index.js"></script>
@@ -22,6 +24,10 @@
  *   <option value="" selected disabled>Choose…</option>
  *   <option value="noun">noun</option>
  *   <option value="verb">verb</option>
+ * </yk-select>
+ * <yk-select name="sort" aria-label="Sort" auto-submit>
+ *   <option value="new">Newest</option>
+ *   <option value="old">Oldest</option>
  * </yk-select>
  * ```
  */
@@ -79,6 +85,11 @@ class YKSelect extends YKFieldElement {
   createControl() {
     const select = document.createElement('select');
     select.setAttribute('part', 'select');
+    select.addEventListener('change', () => {
+      if (this.hasAttribute('auto-submit')) {
+        this.form?.requestSubmit();
+      }
+    });
     return select;
   }
 
