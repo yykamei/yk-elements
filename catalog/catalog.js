@@ -1867,6 +1867,14 @@ export const components = [
         description:
           'Boolean attribute that hides the timeline and time display, leaving the play/pause button for a tap-to-play control.',
       },
+      {
+        name: 'preload',
+        control: 'select',
+        options: ['none', 'metadata', 'auto'],
+        default: 'metadata',
+        description:
+          'Preload hint for the internal audio. Set none to defer the request until playback starts.',
+      },
     ],
   },
   {

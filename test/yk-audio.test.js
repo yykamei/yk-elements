@@ -96,6 +96,43 @@ test('exposes a src property backed by the attribute', () => {
   expect(host.hasAttribute('src')).toBe(false);
 });
 
+test('defaults the internal audio to metadata preload', () => {
+  const host = makeAudio();
+
+  expect(audioOf(host).preload).toBe('metadata');
+});
+
+test('mirrors the preload attribute onto the internal audio', () => {
+  const host = makeAudio({ preload: 'none' });
+
+  expect(audioOf(host).preload).toBe('none');
+
+  host.setAttribute('preload', 'auto');
+  expect(audioOf(host).preload).toBe('auto');
+
+  host.removeAttribute('preload');
+  expect(audioOf(host).preload).toBe('metadata');
+});
+
+test('exposes a preload property backed by the attribute', () => {
+  const host = makeAudio();
+
+  host.preload = 'none';
+  expect(host.getAttribute('preload')).toBe('none');
+  expect(host.preload).toBe('none');
+
+  host.preload = null;
+  expect(host.hasAttribute('preload')).toBe(false);
+  expect(host.preload).toBe('metadata');
+});
+
+test('falls back to metadata for an unknown preload value', () => {
+  const host = makeAudio({ preload: 'bogus' });
+
+  expect(host.preload).toBe('metadata');
+  expect(audioOf(host).preload).toBe('metadata');
+});
+
 test('disables the play button while there is no source', () => {
   const host = makeAudio();
   expect(playButtonOf(host).disabled).toBe(false);
