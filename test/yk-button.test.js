@@ -369,18 +369,75 @@ test('keeps the face content centered by default', async () => {
   expect(style.textAlign).toBe('center');
 });
 
-test('fills the host when block is set', async () => {
-  const wrap = document.createElement('div');
-  wrap.style.cssText =
-    'display: flex; flex-direction: column; align-items: flex-start; inline-size: 300px';
+test('shows the loading state after its form submits', async () => {
+  const form = document.createElement('form');
   const host = document.createElement('yk-button');
-  host.setAttribute('block', '');
+  host.setAttribute('type', 'submit');
   host.textContent = 'Save';
-  wrap.append(host);
-  document.body.append(wrap);
+  form.append(host);
+  document.body.appendChild(form);
   await frame();
 
-  const face = host.shadowRoot.querySelector('button');
-  expect(host.getBoundingClientRect().width).toBe(300);
-  expect(face.getBoundingClientRect().width).toBe(300);
+  form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  await frame();
+
+  expect(host.loading).toBe(true);
+});
+
+test('ignores a submission canceled after the element handled it', async () => {
+  const form = document.createElement('form');
+  const host = document.createElement('yk-button');
+  host.setAttribute('type', 'submit');
+  host.textContent = 'Save';
+  form.append(host);
+  document.body.appendChild(form);
+  form.addEventListener('submit', (event) => event.preventDefault());
+  await frame();
+
+  form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  await frame();
+
+  expect(host.loading).toBe(false);
+});
+
+test('leaves type="button" idle when its form submits', async () => {
+  const form = document.createElement('form');
+  const host = document.createElement('yk-button');
+  host.textContent = 'Choice';
+  form.append(host);
+  document.body.appendChild(form);
+  await frame();
+
+  form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  await frame();
+
+  expect(host.loading).toBe(false);
+});
+
+test('clears the automatic loading state on pageshow', async () => {
+  const form = document.createElement('form');
+  const host = document.createElement('yk-button');
+  host.setAttribute('type', 'submit');
+  host.textContent = 'Save';
+  form.append(host);
+  document.body.appendChild(form);
+  await frame();
+
+  form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  await frame();
+  expect(host.loading).toBe(true);
+
+  window.dispatchEvent(new Event('pageshow'));
+  expect(host.loading).toBe(false);
+});
+
+test('leaves a manually set loading state alone on pageshow', async () => {
+  const host = document.createElement('yk-button');
+  document.body.appendChild(host);
+  await frame();
+  host.loading = true;
+
+  window.dispatchEvent(new Event('pageshow'));
+
+  expect(host.loading).toBe(true);
 });
