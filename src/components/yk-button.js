@@ -7,6 +7,8 @@
  * tone, and design tokens restyle it without class names. Set `block` to
  * stretch the host to the available width and fill it with the face; without
  * it the face keeps its content width even when a parent stretches the host.
+ * Set `align="start"` to keep the label and spinner at the start edge, as a
+ * stack of full-width choices reads better; without it they stay centered.
  * Clicks on `type="submit"` submit the owning form through ElementInternals;
  * `disabled` — or a disabled form/fieldset ancestor — disables the internal
  * control natively.
