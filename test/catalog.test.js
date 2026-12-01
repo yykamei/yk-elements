@@ -40,7 +40,7 @@ const VARIATIONS = {
   'yk-input-file': 7,
   'yk-input-checkbox': 12,
   'yk-textarea': 9,
-  'yk-select': 6,
+  'yk-select': 7,
   'yk-combobox': 7,
   'yk-theme-switcher': 3,
   'yk-soft-nav': 2,

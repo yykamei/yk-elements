@@ -2088,6 +2088,13 @@ export const components = [
         description:
           'Entry name used when the owner form submits the value, like the native select name attribute.',
       },
+      {
+        name: 'auto-submit',
+        control: 'boolean',
+        default: 'unset',
+        description:
+          'Boolean attribute that submits the owning form on the native change event. Programmatic value changes do not submit.',
+      },
     ],
   },
   {
