@@ -1,3 +1,8 @@
+:host([align="start"]) button {
+  justify-content: start;
+  text-align: start;
+}
+
 :host button:disabled {
   pointer-events: none;
   opacity: 0.65;

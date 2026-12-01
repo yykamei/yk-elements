@@ -302,6 +302,11 @@
   box-shadow: 0 0 0 calc(var(--yk-space-sm, 0.5rem) / 2)
     color-mix(in oklch, var(--edge) 50%, transparent);
 }
+:host([align="start"]) button {
+  justify-content: start;
+  text-align: start;
+}
+
 :host button:disabled {
   pointer-events: none;
   opacity: 0.65;
@@ -444,6 +449,11 @@ Save
   box-shadow: 0 0 0 calc(var(--yk-space-sm, 0.5rem) / 2)
     color-mix(in oklch, var(--edge) 50%, transparent);
 }
+:host([align="start"]) button {
+  justify-content: start;
+  text-align: start;
+}
+
 :host button:disabled {
   pointer-events: none;
   opacity: 0.65;

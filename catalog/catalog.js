@@ -1454,6 +1454,14 @@ export const components = [
         description:
           'Boolean attribute that stretches the host to the available width and makes the face fill it.',
       },
+      {
+        name: 'align',
+        control: 'select',
+        options: ['start'],
+        default: 'unset',
+        description:
+          'Content alignment of the face: start keeps the label and spinner at the start edge. Without it, or with an unknown value, the content stays centered.',
+      },
     ],
   },
   {

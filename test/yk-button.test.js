@@ -346,6 +346,29 @@ test('keeps the content width when the host is not stretched', async () => {
   expect(face.getBoundingClientRect().width).toBeCloseTo(hostWidth);
 });
 
+test('aligns the face content to the start with align="start"', async () => {
+  const host = document.createElement('yk-button');
+  host.setAttribute('align', 'start');
+  host.textContent = 'Choice';
+  document.body.appendChild(host);
+  await frame();
+
+  const style = getComputedStyle(host.shadowRoot.querySelector('button'));
+  expect(style.justifyContent).toBe('start');
+  expect(style.textAlign).toBe('start');
+});
+
+test('keeps the face content centered by default', async () => {
+  const host = document.createElement('yk-button');
+  host.textContent = 'Save';
+  document.body.appendChild(host);
+  await frame();
+
+  const style = getComputedStyle(host.shadowRoot.querySelector('button'));
+  expect(style.justifyContent).toBe('center');
+  expect(style.textAlign).toBe('center');
+});
+
 test('fills the host when block is set', async () => {
   const wrap = document.createElement('div');
   wrap.style.cssText =
