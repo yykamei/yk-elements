@@ -2,6 +2,8 @@
  * Audio player for a clip, used to hear a target or an example sentence.
  *
  * The `src` attribute points at the clip, mirrored onto an internal `<audio>`.
+ * `preload` controls that audio's preload and defaults to `metadata`; set
+ * `preload="none"` to defer the request until playback starts.
  * The default face is a play/pause button, a seek timeline, and a time display;
  * the `compact` attribute hides the timeline and the times, leaving the button
  * for a tap-to-play control. Playback state is reflected as the `playing`
@@ -40,7 +42,7 @@ const formatTime = (seconds) => {
 };
 
 class YKAudio extends HTMLElement {
-  static observedAttributes = ['src'];
+  static observedAttributes = ['src', 'preload'];
 
   #audio;
 
@@ -103,6 +105,9 @@ class YKAudio extends HTMLElement {
       slot.addEventListener('slotchange', () => this.#nameControls());
     }
     this.#nameControls();
+    // Set preload before src: assigning src while the internal audio still
+    // says `metadata` would start the request this attribute is meant to defer.
+    this.#syncPreload();
     this.#syncSrc();
     this.#syncTime();
     this.#syncDuration();
@@ -117,7 +122,11 @@ class YKAudio extends HTMLElement {
   }
 
   attributeChangedCallback(name) {
-    if (name === 'src') this.#syncSrc();
+    if (name === 'src') {
+      this.#syncSrc();
+    } else if (name === 'preload') {
+      this.#syncPreload();
+    }
   }
 
   get src() {
@@ -129,6 +138,19 @@ class YKAudio extends HTMLElement {
       this.removeAttribute('src');
     } else {
       this.setAttribute('src', value);
+    }
+  }
+
+  get preload() {
+    const value = this.getAttribute('preload');
+    return value === 'none' || value === 'auto' ? value : 'metadata';
+  }
+
+  set preload(value) {
+    if (value === null || value === undefined) {
+      this.removeAttribute('preload');
+    } else {
+      this.setAttribute('preload', value);
     }
   }
 
@@ -183,6 +205,10 @@ class YKAudio extends HTMLElement {
     this.toggleAttribute('error', false);
     // Without a source there is nothing to play, so the control is inert.
     this.#play.disabled = !src;
+  }
+
+  #syncPreload() {
+    this.#audio.preload = this.preload;
   }
 
   #syncTime() {
