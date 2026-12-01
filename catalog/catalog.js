@@ -1528,7 +1528,8 @@ export const components = [
       {
         name: '--yk-badge-color',
         default: 'var(--yk-color-on-tone, #fff)',
-        description: 'Text color of the badge.',
+        description:
+          'Text color of the badge. Success and warning fall back to a dark tone when it is unset.',
       },
       {
         name: '--yk-badge-font-size',
@@ -1565,10 +1566,10 @@ export const components = [
       {
         name: 'variant',
         control: 'select',
-        options: ['primary', 'danger'],
+        options: ['primary', 'danger', 'success', 'warning'],
         default: 'unset',
         description:
-          'Tone of the badge: primary or danger. Without the attribute, or with an unknown value, the face is the solid secondary style.',
+          'Tone of the badge: primary, danger, success, or warning. Without the attribute, or with an unknown value, the face is the solid secondary style.',
       },
       {
         name: 'pill',

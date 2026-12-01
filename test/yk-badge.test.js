@@ -1,7 +1,7 @@
 // @ts-check
 import { afterEach, expect, test } from 'vitest';
 import '../src/components/yk-badge.js';
-import { channels } from './helpers/color.js';
+import { channels, contrast } from './helpers/color.js';
 
 const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
@@ -11,6 +11,8 @@ afterEach(() => {
     '--yk-color-secondary',
     '--yk-color-primary',
     '--yk-color-danger',
+    '--yk-color-success',
+    '--yk-color-warning',
   ]) {
     document.documentElement.style.removeProperty(name);
   }
@@ -76,6 +78,42 @@ test('tints the face per variant through the global color tokens', async () => {
 
   expect(getComputedStyle(primary).backgroundColor).toBe('rgb(1, 2, 3)');
   expect(getComputedStyle(danger).backgroundColor).toBe('rgb(7, 8, 9)');
+});
+
+test('tints the face per variant through the success and warning tokens', async () => {
+  document.documentElement.style.setProperty(
+    '--yk-color-success',
+    'rgb(20, 21, 22)',
+  );
+  document.documentElement.style.setProperty(
+    '--yk-color-warning',
+    'rgb(23, 24, 25)',
+  );
+  const success = document.createElement('yk-badge');
+  success.setAttribute('variant', 'success');
+  const warning = document.createElement('yk-badge');
+  warning.setAttribute('variant', 'warning');
+  document.body.append(success, warning);
+  await frame();
+
+  expect(getComputedStyle(success).backgroundColor).toBe('rgb(20, 21, 22)');
+  expect(getComputedStyle(warning).backgroundColor).toBe('rgb(23, 24, 25)');
+});
+
+test('keeps the success and warning labels readable on their light faces', async () => {
+  const success = document.createElement('yk-badge');
+  success.setAttribute('variant', 'success');
+  const warning = document.createElement('yk-badge');
+  warning.setAttribute('variant', 'warning');
+  document.body.append(success, warning);
+  await frame();
+
+  for (const host of [success, warning]) {
+    const style = getComputedStyle(host);
+    expect(contrast(style.color, style.backgroundColor)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  }
 });
 
 test('scales with the parent font size through em units', async () => {
