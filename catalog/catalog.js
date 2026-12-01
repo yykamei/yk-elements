@@ -1781,7 +1781,7 @@ export const components = [
     tag: 'yk-dialog',
     category: 'Components',
     description:
-      'Modal dialog built on the native dialog element, with a close button in the corner and optional header and footer slots; the open attribute opens it as a modal, and a yk-dialog-close event carries the return value.',
+      'Modal dialog built on the native dialog element, with a close button in the corner and optional header and footer slots; the open attribute opens it as a modal, commandfor and command let a trigger show, close, or toggle it, and a yk-dialog-close event carries the return value.',
     playground: {
       content:
         '  <h2 slot="header">Delete this target?</h2>\n  <p>This also deletes its example sentences.</p>\n  <yk-cluster slot="footer" style="--yk-cluster-justify: flex-end; --yk-cluster-gap: var(--yk-space-sm)">\n    <yk-button>Cancel</yk-button>\n    <yk-button variant="danger">Delete</yk-button>\n  </yk-cluster>',

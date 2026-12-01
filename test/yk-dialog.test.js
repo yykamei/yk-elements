@@ -402,6 +402,97 @@ test('restyles the surface through the component tokens', async () => {
   expect(body.paddingTop).toBe('20px');
 });
 
+test('toggle opens and closes the dialog', () => {
+  const host = makeDialog('<p>Body</p>');
+
+  host.toggle();
+  expect(host.open).toBe(true);
+
+  host.toggle();
+  expect(host.open).toBe(false);
+});
+
+test('opens from a commandfor trigger with show-modal', () => {
+  const host = makeDialog('<p>Body</p>');
+  host.id = 'command-dialog';
+  const trigger = document.createElement('button');
+  trigger.setAttribute('commandfor', 'command-dialog');
+  trigger.setAttribute('command', 'show-modal');
+  document.body.append(trigger);
+
+  trigger.click();
+
+  expect(host.open).toBe(true);
+  expect(dialogOf(host).matches(':modal')).toBe(true);
+});
+
+test('closes from a commandfor trigger with close', () => {
+  const host = makeDialog('<p>Body</p>');
+  host.id = 'command-dialog';
+  host.showModal();
+  const trigger = document.createElement('button');
+  trigger.setAttribute('commandfor', 'command-dialog');
+  trigger.setAttribute('command', 'close');
+  document.body.append(trigger);
+
+  trigger.click();
+
+  expect(host.open).toBe(false);
+});
+
+test('toggles from a commandfor trigger with toggle', () => {
+  const host = makeDialog('<p>Body</p>');
+  host.id = 'command-dialog';
+  const trigger = document.createElement('button');
+  trigger.setAttribute('commandfor', 'command-dialog');
+  trigger.setAttribute('command', 'toggle');
+  document.body.append(trigger);
+
+  trigger.click();
+  expect(host.open).toBe(true);
+
+  trigger.click();
+  expect(host.open).toBe(false);
+});
+
+test('ignores a canceled command click', () => {
+  const host = makeDialog('<p>Body</p>');
+  host.id = 'command-dialog';
+  const trigger = document.createElement('button');
+  trigger.setAttribute('commandfor', 'command-dialog');
+  trigger.setAttribute('command', 'show-modal');
+  trigger.addEventListener('click', (event) => event.preventDefault());
+  document.body.append(trigger);
+
+  trigger.click();
+
+  expect(host.open).toBe(false);
+});
+
+test('ignores a command pointing at something other than a yk-dialog', () => {
+  const target = document.createElement('div');
+  target.id = 'command-target';
+  const trigger = document.createElement('button');
+  trigger.setAttribute('commandfor', 'command-target');
+  trigger.setAttribute('command', 'show-modal');
+  document.body.append(target, trigger);
+
+  expect(() => trigger.click()).not.toThrow();
+});
+
+test('ignores an unknown command', () => {
+  const host = makeDialog('<p>Body</p>');
+  host.id = 'command-dialog';
+  const trigger = document.createElement('button');
+  trigger.setAttribute('commandfor', 'command-dialog');
+  trigger.setAttribute('command', 'show');
+  document.body.append(trigger);
+
+  trigger.click();
+
+  expect(host.open).toBe(false);
+});
+
 test('reuses a declarative shadow root and keeps naming the close button', () => {
   const container = document.createElement('div');
   container.setHTMLUnsafe(
