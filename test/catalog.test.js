@@ -5,6 +5,7 @@ import {
   components,
   playgroundControl,
   playgroundProperty,
+  renderCatalog,
   tokens,
 } from '../catalog/catalog.js';
 
@@ -944,6 +945,70 @@ test('user values never inject markup into the preview or generated code', async
 
       setInput(control, '');
     }
+  }
+});
+
+test('metadata never injects markup into the rendered catalog chrome', () => {
+  const container = document.createElement('div');
+  container.innerHTML = `
+    <aside data-sidebar></aside>
+    <header data-component-header></header>
+    <div data-landing></div>
+    <section data-interface></section>
+    <section data-tokens></section>
+  `;
+  document.body.append(container);
+
+  const fakeComponent = {
+    tag: 'yk-security-test',
+    category: 'Security',
+    description: INJECTION,
+    playground: { content: '' },
+    cssProperties: [
+      {
+        name: '--yk-security-test',
+        default: INJECTION,
+        description: INJECTION,
+      },
+    ],
+    attributes: [
+      {
+        name: 'title',
+        control: 'text',
+        default: INJECTION,
+        description: INJECTION,
+      },
+    ],
+  };
+  const fakeCategory = { name: INJECTION, components: [fakeComponent] };
+  const fakeToken = {
+    name: '--yk-security-test',
+    value: INJECTION,
+    description: INJECTION,
+  };
+  const previousComponent = document.body.dataset.component;
+  components.push(fakeComponent);
+  categories.push(fakeCategory);
+  tokens.push(fakeToken);
+  document.body.dataset.component = fakeComponent.tag;
+
+  try {
+    renderCatalog();
+
+    expect(container.querySelectorAll('img').length).toBe(0);
+    expect(container.querySelector('[onerror]')).toBeNull();
+    expect(container.innerHTML).not.toContain('<img');
+    expect(container.textContent).toContain(INJECTION);
+  } finally {
+    if (previousComponent === undefined) {
+      delete document.body.dataset.component;
+    } else {
+      document.body.dataset.component = previousComponent;
+    }
+    components.pop();
+    categories.pop();
+    tokens.pop();
+    container.remove();
   }
 });
 
