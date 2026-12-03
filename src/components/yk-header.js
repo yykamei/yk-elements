@@ -38,24 +38,9 @@
  */
 import '../base.js';
 import { ensureShadow } from '../dsd.js';
+import { isSafeHref } from '../safe-url.js';
 import coreSheet from './header-core.css' with { type: 'css' };
 import sheet from './yk-header.css' with { type: 'css' };
-
-// Mirrors yk-link's deny-list so a brand link cannot run script either. Only
-// the schemes the component must never activate are enumerated; custom
-// deep-link schemes stay usable.
-const UNSAFE_SCHEMES = new Set(['javascript:', 'data:', 'vbscript:']);
-
-function isSafeHref(value) {
-  try {
-    // The reserved .invalid TLD never resolves, so only the parsed scheme is
-    // read; parsing also normalizes case and embedded whitespace.
-    const { protocol } = new URL(value, 'https://yk.invalid/');
-    return !UNSAFE_SCHEMES.has(protocol);
-  } catch {
-    return false;
-  }
-}
 
 class YKHeader extends HTMLElement {
   static observedAttributes = ['open', 'nav-label', 'brand-href'];
