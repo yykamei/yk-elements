@@ -9,8 +9,8 @@
  * landmark itself, so links stay native anchors; set `nav-label` to rename the
  * landmark. Set `sticky` to pin the bar to the top of the scroll container.
  * A `brand-href` using `javascript:`, `data:`, or `vbscript:` is not mirrored,
- * matching `yk-link`, so a dynamically bound value cannot become a script
- * vector.
+ * matching `yk-link`, so a dynamically bound value cannot inject one of those
+ * schemes.
  *
  * The bar follows its own width through a container query: above 48rem it is
  * a single row, and below it the primary links and trailing actions move into
