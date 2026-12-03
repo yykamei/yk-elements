@@ -2346,6 +2346,19 @@ function currentComponent() {
   return components.some(({ tag: known }) => known === tag) ? tag : null;
 }
 
+/**
+ * Escapes a metadata value for a double-quoted HTML attribute or text node in
+ * the catalog's rendered markup. `&` is replaced first so an entity reference
+ * such as `&quot;` becomes `&amp;quot;` instead of being decoded twice. Single
+ * quotes are left alone because no generated context uses them.
+ */
+const escapeHtml = (text) =>
+  text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+
 function renderSidebar() {
   const sidebar = document.querySelector('[data-sidebar]');
   if (!sidebar) return;
@@ -2355,11 +2368,11 @@ function renderSidebar() {
   const isActive = (active) => (active ? ' aria-current="page"' : '');
   const sectionFor = ({ name, components: group }) => `
         <section>
-          <h2>${name}</h2>
+          <h2>${escapeHtml(name)}</h2>
           ${group
             .map(
               ({ tag }) => `
-          <a href="${pageFor(tag)}"${isActive(current === tag)}>&lt;${tag}&gt;</a>`,
+          <a href="${escapeHtml(pageFor(tag))}"${isActive(current === tag)}>&lt;${escapeHtml(tag)}&gt;</a>`,
             )
             .join('')}
         </section>`;
@@ -2411,8 +2424,6 @@ function renderSidebar() {
 }
 
 function renderLanding() {
-  // Descriptions are trusted internal strings; escape them if they ever
-  // become external or author-supplied input.
   const landing = document.querySelector('[data-landing]');
   if (!landing) return;
   landing.innerHTML = categories
@@ -2420,15 +2431,15 @@ function renderLanding() {
       ({ name, components: group }) => `
     <section>
       <yk-vstack style="--yk-vstack-gap: var(--yk-space-sm)">
-        <h2>${name}</h2>
+        <h2>${escapeHtml(name)}</h2>
         <yk-grid style="--yk-grid-min: 15rem">
           ${group
             .map(
               ({ tag, description }) => `
-          <a href="${pageFor(tag)}">
+          <a href="${escapeHtml(pageFor(tag))}">
             <yk-vstack style="--yk-vstack-gap: var(--yk-space-sm)">
-              <h3>&lt;${tag}&gt;</h3>
-              <p class="description">${description}</p>
+              <h3>&lt;${escapeHtml(tag)}&gt;</h3>
+              <p class="description">${escapeHtml(description)}</p>
             </yk-vstack>
           </a>`,
             )
@@ -2448,8 +2459,8 @@ function renderComponentHeader() {
   if (!component) return;
   header.innerHTML = `
     <yk-vstack style="--yk-vstack-gap: var(--yk-space-sm)">
-      <h1>&lt;${tag}&gt;</h1>
-      <p class="description">${component.description}</p>
+      <h1>&lt;${escapeHtml(tag)}&gt;</h1>
+      <p class="description">${escapeHtml(component.description)}</p>
     </yk-vstack>
   `;
 }
@@ -2462,6 +2473,9 @@ function renderComponentHeader() {
  * (e.g. `--yk-space` and `--yk-space-md`) from matching inside the `<a>` tag
  * inserted for a longer name. The alternation is ordered by descending length
  * so the longest name is always matched first.
+ *
+ * The text is escaped before the links are inserted, so a metadata value
+ * cannot inject markup through the surrounding prose.
  *
  * Overview links use the directory URL (`./#anchor`), never `./index.html`:
  * some static servers rewrite `index.html` URLs with a redirect, which turns
@@ -2481,9 +2495,10 @@ const linkTokens = (() => {
     'g',
   );
   return (text) =>
-    text.replace(
+    escapeHtml(text).replace(
       pattern,
-      (name) => `<a href="${anchors.get(name)}">${name}</a>`,
+      (name) =>
+        `<a href="${escapeHtml(anchors.get(name))}">${escapeHtml(name)}</a>`,
     );
 })();
 
@@ -2492,9 +2507,9 @@ const rowsFor = (items) =>
     .map(
       ({ name, default: fallback, description }) => `
       <tr>
-        <td class="property-name">${name}</td>
+        <td class="property-name">${escapeHtml(name)}</td>
         <td class="property-default">${linkTokens(fallback)}</td>
-        <td>${description}</td>
+        <td>${escapeHtml(description)}</td>
       </tr>`,
     )
     .join('');
@@ -2524,14 +2539,14 @@ function renderInterface() {
       groups.push(`
       <div class="table-scroll">
         <table data-table="attributes">
-          <caption>${attribute.name}</caption>
+          <caption>${escapeHtml(attribute.name)}</caption>
           <thead>
             <tr><th>Default</th><th>Description</th></tr>
           </thead>
           <tbody>
             <tr>
               <td class="property-default">${linkTokens(attribute.default)}</td>
-              <td>${attribute.description}</td>
+              <td>${escapeHtml(attribute.description)}</td>
             </tr>
           </tbody>
         </table>
@@ -2544,19 +2559,6 @@ function renderInterface() {
       `<h2>Interface</h2>${groups.join('')}</yk-vstack>`
     : '';
 }
-
-/**
- * Escapes a value for a double-quoted HTML attribute or text node in rendered
- * or generated markup. `&` is replaced first so an entity reference such as
- * `&quot;` becomes `&amp;quot;` instead of being decoded twice. Single quotes
- * are left alone because no generated context uses them.
- */
-const escapeHtml = (text) =>
-  text
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
 
 /**
  * Builds the markup for one component attribute control. The result is
@@ -2868,9 +2870,9 @@ function renderTokens() {
         .map(
           ({ name, value, description }) => `
         <tr>
-          <td class="property-name" id="${name.slice(2)}">${name}</td>
-          <td class="property-default">${value}</td>
-          <td>${description}</td>
+          <td class="property-name" id="${escapeHtml(name.slice(2))}">${escapeHtml(name)}</td>
+          <td class="property-default">${escapeHtml(value)}</td>
+          <td>${escapeHtml(description)}</td>
         </tr>`,
         )
         .join('')}</tbody>
@@ -2880,9 +2882,24 @@ function renderTokens() {
   `;
 }
 
-renderSidebar();
-renderLanding();
-renderComponentHeader();
-renderPlayground();
-renderInterface();
-renderTokens();
+/**
+ * Renders every catalog section from the current metadata. The module calls it
+ * once at load; it is exported so the escaping contract can be rerun in tests
+ * with synthetic metadata.
+ *
+ * ```js
+ * renderCatalog();
+ * ```
+ */
+function renderCatalog() {
+  renderSidebar();
+  renderLanding();
+  renderComponentHeader();
+  renderPlayground();
+  renderInterface();
+  renderTokens();
+}
+
+renderCatalog();
+
+export { renderCatalog };
