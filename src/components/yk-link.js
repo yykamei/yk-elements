@@ -7,14 +7,14 @@
  * stretch the host to the available width and fill it with the face; without
  * it the face keeps its content width even when a parent stretches the host.
  * Link attributes (href, target, rel, download) are mirrored onto the
- * internal anchor, so navigation stays entirely native. An href whose scheme
- * can run script (javascript:, data:, vbscript:) is not mirrored, so a
- * dynamically bound value cannot turn the link into a script vector; the host
- * attribute keeps the raw value. `rel` is mirrored as given, so set `noopener`
- * or `noreferrer` yourself when an external destination opens a new context.
- * The scheme filter is a deny-list, so `blob:`, `file:`, and custom schemes
- * still pass through; validate untrusted values with an allow-list in the
- * application.
+ * internal anchor, so navigation stays entirely native. An href using one of
+ * the schemes that must never be activated (javascript:, data:, vbscript:) is
+ * not mirrored, so a dynamically bound value cannot inject one of those
+ * schemes; the host attribute keeps the raw value. `rel` is mirrored as given,
+ * so set `noopener` or `noreferrer` yourself when an external destination
+ * opens a new context. The scheme filter is a deny-list, so `blob:`, `file:`,
+ * and custom schemes still pass through; validate untrusted values with an
+ * allow-list in the application.
  *
  * ```html
  * <script type="module" src="./index.js"></script>

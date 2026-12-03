@@ -311,14 +311,24 @@ origin shared with other apps, use a custom store or namespace it there.
 `yk-link` mirrors `href` onto its internal anchor only when the parsed scheme
 is not `javascript:`, `data:`, or `vbscript:`. `yk-header` applies the same rule
 to `brand-href`. The host attribute keeps the raw value, and the internal
-anchor never receives an unsafe one, so a dynamically bound URL cannot turn
-either component into a script vector. Parsing normalizes case, tabs, newlines,
-and surrounding whitespace.
+anchor never receives an unsafe one, so a dynamically bound URL cannot inject
+one of those schemes into either component. Parsing normalizes case, tabs,
+newlines, and surrounding whitespace.
 
 The filter is a deny-list, not an allow-list: `blob:`, `file:`, and custom
-deep-link schemes pass through. If `href` can come from an untrusted source,
-validate it against an allow-list in your application as well.
+deep-link schemes pass through. `blob:` deserves care: a blob URL created for
+user-supplied HTML navigates as a document in the page's origin and can run
+script there, so only link to blob URLs the application created from content
+it trusts. If `href` can come from an untrusted source, validate it against an
+allow-list in your application as well.
 
+`yk-audio` mirrors `src` without this filter. Media elements do not execute
+`javascript:` URLs, but an untrusted `src` can still trigger a request to a
+URL the application did not intend, so validate it like any other external
+URL.
+
+Treat `target` as trusted as well: `_top` and `_parent` can navigate an
+embedding frame, and a named target can reuse an existing browsing context.
 `yk-link` mirrors `rel` as given and does not add `noopener` or `noreferrer`.
 Modern browsers imply `noopener` for `target="_blank"`, but not for a named
 target. Set `rel="noopener noreferrer"` on external links where that is the
