@@ -6,6 +6,7 @@ on:
       - main
 
 permissions:
+  actions: read # List the uploaded Pages artifact before deploying
   contents: read
   pages: write
   id-token: write
@@ -41,6 +42,29 @@ jobs:
         with:
           name: github-pages-${{ github.run_attempt }}
           path: site
+      # actions/deploy-pages resolves the artifact by name and fails when the
+      # upload has not replicated to the artifacts API yet
+      # (actions/deploy-pages#451), so wait until the artifact is listable.
+      - name: Wait for the Pages artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          ARTIFACT_NAME: github-pages-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 30); do
+            count=$(gh api --paginate \
+              "/repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts?per_page=100" \
+              --jq "[.artifacts[] | select(.name == \"$ARTIFACT_NAME\")] | length" \
+              2>/dev/null | awk '{ total += $1 } END { print total + 0 }') || count=0
+            echo "lookup attempt $i: $count artifact(s) named $ARTIFACT_NAME"
+            if [ "$count" -ge 1 ]; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::$ARTIFACT_NAME is still missing from run $RUN_ID after 60 seconds"
+          exit 1
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
