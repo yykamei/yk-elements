@@ -348,7 +348,10 @@ const entries = [
   },
   {
     tag: 'yk-input-search',
-    stylesheets: ['src/components/input-core.css'],
+    stylesheets: [
+      'src/components/input-core.css',
+      'src/components/yk-input-search.css',
+    ],
     delegates: true,
     shadow: '<input type="search" part="input">',
     attrs: 'value="query"',

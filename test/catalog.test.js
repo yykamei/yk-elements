@@ -313,6 +313,25 @@ test('each component page declares its component and lists its variations', asyn
   }
 });
 
+test('the yk-input-search catalog shows the decorative icon and describes it', async () => {
+  const iframe = await loadIframe('/catalog/yk-input-search.html');
+  const doc = iframe.contentDocument;
+  const host = /** @type {HTMLElement} */ (
+    doc.querySelector('figure yk-input-search')
+  );
+
+  await vi.waitFor(() => {
+    expect(
+      host.shadowRoot?.querySelector('[part="search-icon"]'),
+    ).not.toBeNull();
+  });
+
+  const header = doc.querySelector('[data-component-header]');
+  await vi.waitFor(() => {
+    expect(header?.textContent).toContain('magnifying-glass icon');
+  });
+});
+
 test('the yk-soft-nav page omits the playground and interface sections', async () => {
   const doc = await fetchHtml('/catalog/yk-soft-nav.html');
   expect(doc.querySelector('[data-playground]')).toBeNull();

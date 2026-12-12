@@ -1,0 +1,30 @@
+/* Leading magnifying glass layered on top of the shared input face. The icon
+   is decorative (aria-hidden in the component) and ignores pointer events, so
+   it never intercepts clicks meant for the field or the native clear button at
+   the end of the input. */
+:host {
+  position: relative;
+  --_search-icon-size: 1rem;
+  --_search-icon-gap: 0.5rem;
+}
+
+/* Reserve the icon and the gap before the default start padding, so typed text
+   and the placeholder start to the icon's right instead of under it. */
+:host input {
+  padding-inline-start: calc(
+    var(--yk-input-padding-inline, 0.75rem) +
+    var(--_search-icon-size) +
+    var(--_search-icon-gap)
+  );
+}
+
+:host [part="search-icon"] {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: var(--yk-input-padding-inline, 0.75rem);
+  inline-size: var(--_search-icon-size);
+  block-size: var(--_search-icon-size);
+  color: var(--yk-color-text-muted, oklch(55% 0.02 250));
+  pointer-events: none;
+  translate: 0 -50%;
+}
