@@ -201,10 +201,11 @@ const DEMOS = [
   },
   {
     tag: 'yk-input-search',
-    sheets: 1,
+    sheets: 2,
     controls: 'input[part="input"]',
     count: 1,
     delegatesFocus: true,
+    also: [['[part="search-icon"]', 1]],
   },
   {
     tag: 'yk-input-file',

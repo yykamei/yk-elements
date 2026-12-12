@@ -48,6 +48,7 @@ const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
  *   pattern?: string,
  *   invalidPatternValue?: string,
  *   sharedFaceWith?: [tag: string, moduleUrl: string],
+ *   stylesheetCount?: number,
  * }} options
  *
  * `sharedFaceWith.moduleUrl` must be resolved against the caller (e.g.
@@ -66,6 +67,7 @@ export function runFieldBehaviorSuite(
     pattern,
     invalidPatternValue,
     sharedFaceWith,
+    stylesheetCount = 1,
   },
 ) {
   const hostOf = () => document.createElement(tag);
@@ -78,7 +80,7 @@ export function runFieldBehaviorSuite(
     const host = hostOf();
     document.body.appendChild(host);
 
-    expect(host.shadowRoot.adoptedStyleSheets.length).toBe(1);
+    expect(host.shadowRoot.adoptedStyleSheets.length).toBe(stylesheetCount);
     expect(host.shadowRoot.adoptedStyleSheets[0]).toBeInstanceOf(CSSStyleSheet);
   });
 
