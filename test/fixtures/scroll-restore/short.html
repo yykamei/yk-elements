@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Scroll restore: short page</title>
+    <link rel="stylesheet" href="/tokens.css" />
+    <style>
+      body {
+        margin: 0;
+      }
+    </style>
+    <script>
+      window.__scrollCalls = [];
+      const nativeScrollTo = window.scrollTo.bind(window);
+      window.scrollTo = (...args) => {
+        window.__scrollCalls.push(args);
+        return nativeScrollTo(...args);
+      };
+      requestAnimationFrame(() => {
+        window.__firstFrameScrollY = window.scrollY;
+        window.__firstFrameScrollX = window.scrollX;
+      });
+    </script>
+    <script type="module" src="/src/components/yk-scroll-restore.js" blocking="render"></script>
+  </head>
+  <body>
+    <yk-scroll-restore></yk-scroll-restore>
+    <h1>Short page</h1>
+    <p><a id="to-long" href="./long.html">Long page</a></p>
+  </body>
+</html>

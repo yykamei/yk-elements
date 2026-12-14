@@ -2206,6 +2206,17 @@ export const components = [
     cssProperties: [],
     attributes: [],
   },
+  {
+    tag: 'yk-scroll-restore',
+    category: 'Components',
+    description:
+      "Remembers each URL's scroll position for the tab and restores it before the first paint when the URL is visited again; browser history traversals are left to the browser.",
+    playground: {
+      content: '',
+    },
+    cssProperties: [],
+    attributes: [],
+  },
 ];
 
 /**

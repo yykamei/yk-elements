@@ -45,6 +45,7 @@ const VARIATIONS = {
   'yk-combobox': 7,
   'yk-theme-switcher': 3,
   'yk-soft-nav': 2,
+  'yk-scroll-restore': 2,
 };
 
 afterEach(() => {
@@ -54,6 +55,13 @@ afterEach(() => {
   // Catalog iframes share this document's origin, so a theme picked in one
   // would leak into the next test through localStorage.
   localStorage.removeItem('yk-theme');
+  // The scroll-restore demo stores per-URL positions in the shared
+  // sessionStorage; clear them so a later test starts from a clean tab.
+  for (const key of Object.keys(sessionStorage)) {
+    if (key.startsWith('yk-scroll-restore:')) {
+      sessionStorage.removeItem(key);
+    }
+  }
 });
 
 async function fetchHtml(path) {
@@ -336,6 +344,69 @@ test('the yk-soft-nav page omits the playground and interface sections', async (
   const doc = await fetchHtml('/catalog/yk-soft-nav.html');
   expect(doc.querySelector('[data-playground]')).toBeNull();
   expect(doc.querySelector('[data-interface]')).toBeNull();
+});
+
+test('the yk-scroll-restore page links the pagination and detail demos', async () => {
+  const doc = await fetchHtml('/catalog/yk-scroll-restore.html');
+  expect(doc.querySelector('yk-scroll-restore')).not.toBeNull();
+  expect(doc.querySelector('a[href="?page=2"]')).not.toBeNull();
+  expect(doc.querySelector('#back-to-list')).not.toBeNull();
+  expect(
+    doc.querySelector('a[href="./yk-scroll-restore.html"]'),
+  ).not.toBeNull();
+  expect(doc.querySelector('[data-items]')).not.toBeNull();
+});
+
+test('the yk-scroll-restore page keeps the list position across page and detail visits', async () => {
+  const frame = await loadLaidOutIframe('/catalog/yk-scroll-restore.html');
+  const win = frame.contentWindow;
+  const doc = () => frame.contentDocument;
+  const page = () => doc().querySelector('[data-page]')?.textContent.trim();
+  const listShown = () => doc().querySelector('[data-list]')?.hidden === false;
+
+  await vi.waitFor(() => expect(page()).toBe('1'));
+
+  const scrollTo = async (wanted) => {
+    const limit = Math.max(
+      0,
+      doc().documentElement.scrollHeight - win.innerHeight,
+    );
+    const target = Math.min(wanted, limit);
+    win.scrollTo(0, target);
+    await vi.waitFor(() => expect(win.scrollY).toBe(target));
+    // Let the component's rAF-throttled save record the position.
+    await new Promise((resolve) =>
+      win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)),
+    );
+    return target;
+  };
+
+  const go = async (selector, marker) => {
+    doc().querySelector(selector).click();
+    await vi.waitFor(() => expect(marker()).toBe(true));
+  };
+
+  const listTop = await scrollTo(900);
+  await go('#page-2', () => page() === '2');
+  const secondTop = await scrollTo(700);
+  await go('#page-1', () => page() === '1' && listShown());
+  await vi.waitFor(() => expect(win.scrollY).toBeCloseTo(listTop, 0));
+
+  await go('#page-2', () => page() === '2');
+  await vi.waitFor(() => expect(win.scrollY).toBeCloseTo(secondTop, 0));
+
+  await go('#page-1', () => page() === '1' && listShown());
+  await vi.waitFor(() => expect(win.scrollY).toBeCloseTo(listTop, 0));
+
+  const detailTop = await scrollTo(600);
+  await go(
+    '#detail-1',
+    () =>
+      doc().querySelector('[data-detail-title]')?.textContent.trim() ===
+      'Item 1',
+  );
+  await go('#back-to-list', listShown);
+  await vi.waitFor(() => expect(win.scrollY).toBeCloseTo(detailTop, 0));
 });
 
 test('every component declares a known category', () => {
@@ -1237,6 +1308,7 @@ test('library entry point and tokens load successfully', async () => {
   expect(customElements.get('yk-footer')).toBeDefined();
   expect(customElements.get('yk-footer-links')).toBeDefined();
   expect(customElements.get('yk-soft-nav')).toBeDefined();
+  expect(customElements.get('yk-scroll-restore')).toBeDefined();
   expect(customElements.get('yk-input-text')).toBeDefined();
   expect(customElements.get('yk-input-email')).toBeDefined();
   expect(customElements.get('yk-input-tel')).toBeDefined();
