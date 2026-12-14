@@ -310,22 +310,38 @@ origin shared with other apps, use a custom store or namespace it there.
 `<yk-scroll-restore>` remembers the scroll position of each URL in
 `sessionStorage` and restores it before the first paint when the same URL is
 opened again in the tab. Place it on the pages that should take part; it
-renders nothing and exposes no attributes:
+renders nothing and has no slots, parts, or events:
 
 ```html
 <script type="module" src="path/to/yk-elements/index.js" blocking="render"></script>
 <yk-scroll-restore></yk-scroll-restore>
 ```
 
-The key is the URL without its hash, so a URL carrying a hash is left to the
-browser's fragment scrolling. Browser back and forward already restore their
-own position, so the component does not override those navigations. A page
-without the element neither saves nor restores. Stored positions are clamped
-to the current document height, so a shorter paginated list lands at its end
-instead of showing a blank area. Restoration uses an instant scroll and adds
-no animation, including under `prefers-reduced-motion: reduce`. The save is
-throttled to one write per animation frame and flushed on `pagehide` and when
-the document becomes hidden.
+By default the key is the URL without its hash, so a URL carrying a hash is
+left to the browser's fragment scrolling. Give the element a `storage-key`
+attribute to share one saved position across different URLs, such as the
+pages of a paginated list:
+
+```html
+<yk-scroll-restore storage-key="product-list"></yk-scroll-restore>
+```
+
+The key is trimmed. An empty or whitespace-only value is treated as
+unspecified and falls back to the URL key. Pages with different keys do not
+read each other's saved positions, and a key without a saved value starts at
+the top. When several elements are placed in one document, the first element
+connected supplies the key for the whole document; changing the attribute
+later does not switch the key. Keys are stored in `sessionStorage` in plain
+text and are readable by any script on the same origin, so do not use
+screen-specific identifiers or input values as a key. Browser back and
+forward already restore their own position, so the component does not
+override those navigations. A page without the element neither saves nor
+restores. Stored positions are clamped to the current document height, so a
+shorter paginated list lands at its end instead of showing a blank area.
+Restoration uses an instant scroll and adds no animation, including under
+`prefers-reduced-motion: reduce`. The save is throttled to one write per
+animation frame and flushed on `pagehide` and when the document becomes
+hidden.
 
 ## Security
 
@@ -406,9 +422,9 @@ npm run preview
 Most component pages open with an interactive Playground: change the
 component's attributes or CSS custom properties and the preview and
 generated markup update live. Copy the markup to start from the
-configuration you built in the browser. Components with no configurable
-surface, such as `<yk-soft-nav>` and `<yk-scroll-restore>`, document usage
-with hand-written examples instead.
+configuration you built in the browser. Components without a Playground,
+such as `<yk-soft-nav>` and `<yk-scroll-restore>`, document usage with
+hand-written examples instead.
 
 ## Development
 

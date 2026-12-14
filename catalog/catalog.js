@@ -2210,12 +2210,20 @@ export const components = [
     tag: 'yk-scroll-restore',
     category: 'Components',
     description:
-      "Remembers each URL's scroll position for the tab and restores it before the first paint when the URL is visited again; browser history traversals are left to the browser.",
+      "Remembers each URL's scroll position for the tab and restores it before the first paint, or shares one position across URLs with a storage-key attribute; browser history traversals are left to the browser.",
     playground: {
       content: '',
     },
     cssProperties: [],
-    attributes: [],
+    attributes: [
+      {
+        name: 'storage-key',
+        control: 'text',
+        default: 'unset',
+        description:
+          'Name of the saved scroll position shared across URLs. The value is trimmed; an empty or whitespace-only value falls back to the URL key, and different keys keep separate positions.',
+      },
+    ],
   },
 ];
 

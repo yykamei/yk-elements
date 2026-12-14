@@ -388,15 +388,16 @@ test('the yk-scroll-restore page keeps the list position across page and detail 
 
   const listTop = await scrollTo(900);
   await go('#page-2', () => page() === '2');
+  // Both pages share the demo's storage-key attribute, so page 2 restores the
+  // position saved on page 1.
+  await vi.waitFor(() => expect(win.scrollY).toBeCloseTo(listTop, 0));
+
   const secondTop = await scrollTo(700);
   await go('#page-1', () => page() === '1' && listShown());
-  await vi.waitFor(() => expect(win.scrollY).toBeCloseTo(listTop, 0));
+  await vi.waitFor(() => expect(win.scrollY).toBeCloseTo(secondTop, 0));
 
   await go('#page-2', () => page() === '2');
   await vi.waitFor(() => expect(win.scrollY).toBeCloseTo(secondTop, 0));
-
-  await go('#page-1', () => page() === '1' && listShown());
-  await vi.waitFor(() => expect(win.scrollY).toBeCloseTo(listTop, 0));
 
   const detailTop = await scrollTo(600);
   await go(
