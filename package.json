@@ -43,7 +43,7 @@
     "build": "node scripts/build.mjs",
     "pretest": "npm run build",
     "prepublishOnly": "npm run build",
-    "test": "vitest run",
+    "test": "vitest run && vitest run --config vitest.reduced-motion.config.js",
     "lint": "biome check .",
     "format": "biome format --write .",
     "preview": "serve ."
