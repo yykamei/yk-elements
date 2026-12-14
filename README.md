@@ -421,18 +421,30 @@ npm run format # format all files (Biome)
 
 ### Releasing
 
-Releases run from GitHub Actions: **Actions → Release → Run workflow** on
-`main`, optionally entering the version (`X.Y.Z`, no `v` prefix). Leaving the
-version empty releases the next patch after the version currently on npm. A
-first `verify` job runs lint and tests and builds `dist/`; a second `release`
-job then bumps the version, commits the bump to `main`, creates the `vX.Y.Z`
-tag and GitHub Release with generated notes, and publishes to npm via trusted
-publishing (OIDC). Every step skips work that a previous run already did, so a
-partially completed release can be retried by dispatching the same version
-again (or, when the version was left empty, by dispatching again as-is).
+Releases run from GitHub Actions in two steps.
 
-The package's Trusted Publisher on npmjs.com must name this workflow file
-(`release.yml`); the configuration lives in the package settings there.
+1. **Actions → Prepare Release → Run workflow** on `main`, optionally entering
+   the version (`X.Y.Z`, no `v` prefix). Leaving the version empty prepares the
+   next patch after the version currently on npm. The workflow runs lint and
+   tests, then opens a pull request that bumps `package.json`,
+   `package-lock.json`, and the README CDN example.
+2. Review and merge the release pull request with the default squash message.
+   The merge triggers the **Release** workflow, which creates the `vX.Y.Z` tag
+   and GitHub Release with generated notes and publishes to npm via trusted
+   publishing (OIDC).
+
+The release pull request is opened with a GitHub App so its CI runs normally.
+Create an app with Contents and Pull requests read/write access, install it on
+the repository, and set the `RELEASE_APP_ID` repository variable and
+`RELEASE_APP_PRIVATE_KEY` secret. The default-branch ruleset may require an
+extra approval for app-created changes; approve the release PR before merging.
+
+If a publish run fails partway, run **Actions → Release → Run workflow** on
+`main` to retry. The workflow skips the tag, GitHub Release, and npm publish
+steps that already completed.
+
+The package's Trusted Publisher on npmjs.com must name the publish workflow
+file (`release.yml`); the configuration lives in the package settings there.
 
 ## Browser support
 
