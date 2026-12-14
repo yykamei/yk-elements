@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Scroll restore: keyed page</title>
+    <link rel="stylesheet" href="/tokens.css" />
+    <style>
+      body {
+        margin: 0;
+      }
+      li {
+        height: 40px;
+      }
+    </style>
+    <script>
+      window.__scrollCalls = [];
+      const nativeScrollTo = window.scrollTo.bind(window);
+      window.scrollTo = (...args) => {
+        window.__scrollCalls.push(args);
+        return nativeScrollTo(...args);
+      };
+      requestAnimationFrame(() => {
+        window.__firstFrameScrollY = window.scrollY;
+        window.__firstFrameScrollX = window.scrollX;
+      });
+    </script>
+    <script type="module" src="/src/components/yk-scroll-restore.js" blocking="render"></script>
+  </head>
+  <body>
+    <yk-scroll-restore id="restore"></yk-scroll-restore>
+    <nav><a id="other" href="./keyed.html">Other page</a></nav>
+    <h1>Keyed page <span id="page">1</span></h1>
+    <ol id="items"></ol>
+    <script>
+      const params = new URLSearchParams(window.location.search);
+      const restore = document.querySelector('#restore');
+      if (params.has('key')) {
+        restore.setAttribute('storage-key', params.get('key'));
+      }
+      document.querySelector('#page').textContent = params.get('page') ?? '1';
+      const items = document.querySelector('#items');
+      for (let i = 1; i <= 120; i += 1) {
+        const item = document.createElement('li');
+        item.textContent = `Item ${i}`;
+        items.append(item);
+      }
+    </script>
+  </body>
+</html>

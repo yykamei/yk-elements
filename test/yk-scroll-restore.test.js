@@ -4,12 +4,14 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { scrollStorageKey } from '../src/components/yk-scroll-restore.js';
 
 const STORAGE_PREFIX = 'yk-scroll-restore:';
+const KEY_PREFIX = `${STORAGE_PREFIX}key:`;
 const LONG = '/test/fixtures/scroll-restore/long.html';
 const SHORT = '/test/fixtures/scroll-restore/short.html';
 const NO_ELEMENT = '/test/fixtures/scroll-restore/no-element.html';
 const REMOVED = '/test/fixtures/scroll-restore/removed.html';
 const HISTORY_A = '/test/fixtures/scroll-restore/history-a.html';
 const HISTORY_B = '/test/fixtures/scroll-restore/history-b.html';
+const KEYED = '/test/fixtures/scroll-restore/keyed.html';
 
 afterEach(() => {
   for (const frame of document.querySelectorAll('iframe')) {
@@ -34,6 +36,21 @@ function keyFor(path) {
 
 function store(path, top, left = 0) {
   sessionStorage.setItem(keyFor(path), JSON.stringify({ top, left }));
+}
+
+function keyedPath({ key, page = 1 } = {}) {
+  const params = new URLSearchParams();
+  if (key !== undefined) params.set('key', key);
+  params.set('page', String(page));
+  return `${KEYED}?${params}`;
+}
+
+function storeKeyed(key, top, left = 0) {
+  sessionStorage.setItem(`${KEY_PREFIX}${key}`, JSON.stringify({ top, left }));
+}
+
+function currentPage(frame) {
+  return new URL(frame.contentWindow.location.href).searchParams.get('page');
 }
 
 const maxTop = (win) =>
@@ -123,6 +140,20 @@ test('keys storage by origin, pathname, and search, ignoring the hash', () => {
   }
 });
 
+test('builds a keyed storage key from a trimmed key and falls back to the URL key', () => {
+  const original = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+  history.replaceState(null, '', '/scroll-restore/key?page=2#section');
+  const urlKey = `${STORAGE_PREFIX}${window.location.origin}/scroll-restore/key?page=2`;
+  try {
+    expect(scrollStorageKey()).toBe(urlKey);
+    expect(scrollStorageKey('')).toBe(urlKey);
+    expect(scrollStorageKey('   ')).toBe(urlKey);
+    expect(scrollStorageKey(' list ')).toBe(`${KEY_PREFIX}list`);
+  } finally {
+    history.replaceState(null, '', original);
+  }
+});
+
 test('saves a URL position and restores it before the first paint on revisit', async () => {
   const frame = await loadFrame(LONG);
   const win = await firstFrame(frame);
@@ -183,6 +214,152 @@ test('leaves history traversal scrolling to the browser', async () => {
   expect(forward.scrollY, 'forward must not use the stored value').not.toBe(
     maxTop(forward),
   );
+});
+
+test('saves a position under the trimmed storage-key attribute', async () => {
+  const path = keyedPath({ key: ' list ', page: 1 });
+  const frame = await loadFrame(path);
+  const win = await firstFrame(frame);
+
+  expect(
+    frame.contentDocument
+      .querySelector('yk-scroll-restore')
+      .getAttribute('storage-key'),
+  ).toBe(' list ');
+
+  win.scrollTo(0, 640);
+  win.dispatchEvent(new Event('pagehide'));
+  expect(JSON.parse(sessionStorage.getItem(`${KEY_PREFIX}list`))).toEqual({
+    top: 640,
+    left: 0,
+  });
+  expect(sessionStorage.getItem(keyFor(path))).toBeNull();
+});
+
+test('restores a keyed position across different URLs', async () => {
+  const path = keyedPath({ key: 'list', page: 1 });
+  const frame = await loadFrame(path);
+  const win = await firstFrame(frame);
+
+  win.scrollTo(0, 640);
+  win.dispatchEvent(new Event('pagehide'));
+  expect(JSON.parse(sessionStorage.getItem(`${KEY_PREFIX}list`))).toEqual({
+    top: 640,
+    left: 0,
+  });
+
+  frame.contentDocument.querySelector('#other').href = keyedPath({
+    key: 'list',
+    page: 2,
+  });
+  await clickAndWait(frame, '#other');
+  expect(currentPage(frame)).toBe('2');
+  const revisited = await firstFrame(frame);
+
+  await vi.waitFor(() => {
+    expect(revisited.__firstFrameScrollY).toBeCloseTo(640, 0);
+  });
+  expect(
+    revisited.__scrollCalls.some(
+      (args) => typeof args[0] === 'object' && args[0]?.behavior === 'instant',
+    ),
+  ).toBe(true);
+});
+
+test('keeps different keys independent and starts an unsaved key at the top', async () => {
+  const pathA = keyedPath({ key: 'alpha', page: 1 });
+  const pathB = keyedPath({ key: 'beta', page: 2 });
+  const frame = await loadFrame(pathA);
+  const win = await firstFrame(frame);
+
+  win.scrollTo(0, 640);
+  win.dispatchEvent(new Event('pagehide'));
+  expect(JSON.parse(sessionStorage.getItem(`${KEY_PREFIX}alpha`))).toEqual({
+    top: 640,
+    left: 0,
+  });
+
+  frame.contentDocument.querySelector('#other').href = pathB;
+  await clickAndWait(frame, '#other');
+  expect(currentPage(frame)).toBe('2');
+  const other = await firstFrame(frame);
+  expect(other.__firstFrameScrollY).toBe(0);
+  expect(other.__scrollCalls).toHaveLength(0);
+
+  other.scrollTo(0, 320);
+  other.dispatchEvent(new Event('pagehide'));
+  expect(JSON.parse(sessionStorage.getItem(`${KEY_PREFIX}beta`))).toEqual({
+    top: 320,
+    left: 0,
+  });
+  expect(JSON.parse(sessionStorage.getItem(`${KEY_PREFIX}alpha`))).toEqual({
+    top: 640,
+    left: 0,
+  });
+
+  // Navigate back to alpha through a normal link to a URL with its own path.
+  frame.contentDocument.querySelector('#other').href = pathA;
+  await clickAndWait(frame, '#other');
+  expect(currentPage(frame)).toBe('1');
+  const backOnAlpha = await firstFrame(frame);
+  await vi.waitFor(() => {
+    expect(backOnAlpha.__firstFrameScrollY).toBeCloseTo(640, 0);
+  });
+  expect(backOnAlpha.__firstFrameScrollY).not.toBeCloseTo(320, 0);
+});
+
+test('leaves keyed history traversal scrolling to the browser', async () => {
+  const frame = await loadFrame(keyedPath({ key: 'history', page: 1 }));
+  const first = await firstFrame(frame);
+  first.scrollTo(0, 700);
+  await waitFrames(first);
+
+  frame.contentDocument.querySelector('#other').href = keyedPath({
+    key: 'history',
+    page: 2,
+  });
+  await clickAndWait(frame, '#other');
+  expect(currentPage(frame)).toBe('2');
+  await firstFrame(frame);
+
+  storeKeyed('history', 100000);
+  await navigate(frame, () => frame.contentWindow.history.back());
+  expect(currentPage(frame)).toBe('1');
+  const back = await firstFrame(frame);
+  expect(back.__scrollCalls, 'scrollTo calls after back').toHaveLength(0);
+  expect(back.scrollY, 'back must not use the stored value').not.toBe(
+    maxTop(back),
+  );
+
+  storeKeyed('history', 100000);
+  await navigate(frame, () => frame.contentWindow.history.forward());
+  expect(currentPage(frame)).toBe('2');
+  const forward = await firstFrame(frame);
+  expect(forward.__scrollCalls, 'scrollTo calls after forward').toHaveLength(0);
+  expect(forward.scrollY, 'forward must not use the stored value').not.toBe(
+    maxTop(forward),
+  );
+});
+
+test('falls back to the URL key for an empty or whitespace-only storage-key', async () => {
+  for (const key of ['', '   ']) {
+    const path = keyedPath({ key, page: 1 });
+    const frame = await loadFrame(path);
+    expect(
+      frame.contentDocument
+        .querySelector('yk-scroll-restore')
+        .getAttribute('storage-key'),
+    ).toBe(key);
+    const win = await firstFrame(frame);
+    win.scrollTo(0, 560);
+    win.dispatchEvent(new Event('pagehide'));
+    expect(JSON.parse(sessionStorage.getItem(keyFor(path))), key).toEqual({
+      top: 560,
+      left: 0,
+    });
+    expect(sessionStorage.getItem(KEY_PREFIX), key).toBeNull();
+    frame.remove();
+  }
 });
 
 test('does nothing in a document without the component', async () => {

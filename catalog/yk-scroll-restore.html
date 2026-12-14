@@ -13,7 +13,7 @@
   </head>
   <body data-component="yk-scroll-restore">
     <yk-soft-nav></yk-soft-nav>
-    <yk-scroll-restore></yk-scroll-restore>
+    <yk-scroll-restore storage-key="catalog-list"></yk-scroll-restore>
     <div class="catalog">
       <aside data-sidebar></aside>
 
@@ -25,26 +25,32 @@
             <figcaption>Remember the position for each URL</figcaption>
             <yk-pad style="--yk-pad-padding: var(--yk-space-lg)">
               <p class="description">
-                Renders nothing and exposes no attributes, CSS custom
-                properties, slots, parts, or events; placement is the entire
-                API. Each visited URL's position is kept for this tab, and the
-                next visit restores it before the first paint. Browser back and
-                forward already restore their own scroll position, so the
-                component leaves those navigations alone. A page without the
-                element neither saves nor restores anything.
+                Renders nothing and owns no Shadow DOM, and has no CSS custom
+                properties, slots, parts, or events. Each visited URL's
+                position is kept for this tab, and the next visit restores it
+                before the first paint. Add a <code>storage-key</code> attribute
+                to share one saved position across different URLs, such as
+                pagination. The key is trimmed, empty or whitespace-only values
+                fall back to the URL key, and different keys keep separate
+                positions. Keys are stored in <code>sessionStorage</code> in
+                plain text, so do not use screen-specific identifiers or input
+                values. Browser back and forward already restore their own
+                scroll position, so the component leaves those navigations
+                alone. A page without the element neither saves nor restores
+                anything.
               </p>
             </yk-pad>
             <pre><code>&lt;script type="module" src="./index.js" blocking="render"&gt;&lt;/script&gt;
-&lt;yk-scroll-restore&gt;&lt;/yk-scroll-restore&gt;</code></pre>
+&lt;yk-scroll-restore storage-key="catalog-list"&gt;&lt;/yk-scroll-restore&gt;</code></pre>
           </figure>
 
           <figure>
             <figcaption>Pagination and returning from a detail page</figcaption>
             <yk-pad style="--yk-pad-padding: var(--yk-space-lg)">
               <p class="description">
-                Scroll down, open page 2, and come back; the list keeps its
-                position. Opening an item and returning to the list works the
-                same way.
+                Scroll down and open page 2; the list keeps its position because
+                both pages share the <code>storage-key</code> attribute. Opening
+                an item and returning to the list works the same way.
               </p>
               <div data-list>
                 <p>Page <span data-page>1</span></p>
@@ -88,6 +94,7 @@
         document.querySelector('[data-page]').textContent = page;
       }
       if (item) {
+        document.querySelector('yk-scroll-restore').removeAttribute('storage-key');
         document.querySelector('[data-list]').hidden = true;
         document.querySelector('[data-detail]').hidden = false;
         document.querySelector('[data-detail-title]').textContent = `Item ${item}`;

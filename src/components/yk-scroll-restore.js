@@ -2,12 +2,28 @@
  * Remembers the scroll position of every visited URL and restores it before
  * the first paint when the same URL is opened again in this tab.
  *
- * Place it on the pages that should take part. The component renders nothing,
- * has no attributes, slots, parts, or events, and owns no Shadow DOM. It
- * stores `{ top, left }` in `sessionStorage`, keyed by the page's origin,
- * pathname, and search string (the hash is not part of the key, and a URL
- * carrying a hash is left to the browser's fragment scrolling). Browser
- * history traversals are deliberately left alone: the browser already
+ * Place it on the pages that should take part. It renders nothing, owns no
+ * Shadow DOM, and has no slots, parts, or events. By default it stores
+ * `{ top, left }` in `sessionStorage`, keyed by the page's origin, pathname,
+ * and search string (the hash is not part of the key, and a URL carrying a
+ * hash is left to the browser's fragment scrolling).
+ *
+ * Add a `storage-key` attribute to key the stored position by a name instead
+ * of the URL, so pages with different URLs can share a position:
+ *
+ * ```html
+ * <yk-scroll-restore storage-key="product-list"></yk-scroll-restore>
+ * ```
+ *
+ * The key is trimmed; an empty or whitespace-only value is treated as
+ * unspecified and falls back to the URL key. Pages with different keys do not
+ * read each other's positions, and a key without a stored value starts at the
+ * top. When several elements are placed in one document, the first element
+ * connected supplies the key for the whole document. Keys are stored in
+ * `sessionStorage` in plain text and are readable by any script on the same
+ * origin, so do not use screen-specific identifiers or user input as a key.
+ *
+ * Browser history traversals are deliberately left alone: the browser already
  * remembers where the user was, so restoring a stored value would fight it.
  * Stored values are validated and clamped to the current document, so a page
  * that became shorter lands at its end instead of painting a blank area.
@@ -22,6 +38,7 @@
 import '../base.js';
 
 const STORAGE_PREFIX = 'yk-scroll-restore:';
+const KEY_PREFIX = `${STORAGE_PREFIX}key:`;
 
 // Document-level state lives here: the module is evaluated once per document,
 // and every instance on the page shares the same listeners and restore step.
@@ -30,6 +47,8 @@ let listening = false;
 let restoreAttempted = false;
 let saveFrame = 0;
 let documentReady = document.readyState === 'complete';
+let keyResolved = false;
+let storageKey = null;
 
 if (!documentReady) {
   document.addEventListener(
@@ -43,11 +62,18 @@ if (!documentReady) {
 }
 
 /**
- * Returns the sessionStorage key for the current URL.
+ * Returns the sessionStorage key for the current document. An explicit `key`
+ * is trimmed and used under a key namespace; an empty or whitespace-only
+ * value falls back to the URL key.
  *
+ * @param {string | null} [key] defaults to the key from the first placed
+ *   element's `storage-key` attribute
  * @returns {string}
  */
-export function scrollStorageKey() {
+export function scrollStorageKey(key = storageKey) {
+  const normalized = typeof key === 'string' ? key.trim() : '';
+  if (normalized) return `${KEY_PREFIX}${normalized}`;
+
   const { origin, pathname, search } = window.location;
   return `${STORAGE_PREFIX}${origin}${pathname}${search}`;
 }
@@ -167,6 +193,10 @@ function stopListening() {
 
 class YKScrollRestore extends HTMLElement {
   connectedCallback() {
+    if (!keyResolved) {
+      keyResolved = true;
+      storageKey = this.getAttribute('storage-key');
+    }
     placements += 1;
     if (!listening) {
       startListening();
