@@ -30,11 +30,11 @@ function cssModuleScripts() {
     enforce: 'pre',
     transform(code, id) {
       if (!id.split('?')[0].endsWith('.js')) return;
-      if (!/\.css['"]\s*with\s*\{\s*type:\s*['"]css['"]\s*\}/.test(code))
+      if (!/\.css['"]\s*with\s*\{\s*type:\s*['"]css['"]\s*,?\s*\}/.test(code))
         return;
       return {
         code: code.replace(
-          /(from\s*)(['"])([^'"]+\.css)\2\s*with\s*\{\s*type:\s*(['"])css\4\s*\}/g,
+          /(from\s*)(['"])([^'"]+\.css)\2\s*with\s*\{\s*type:\s*(['"])css\4\s*,?\s*\}/g,
           `$1$2$3${QUERY}$2`,
         ),
         map: null,
