@@ -605,6 +605,53 @@ const paginationFaceProperties = [
 ];
 
 /**
+ * CSS custom properties of the tab bar navigation.
+ */
+const tabBarFaceProperties = [
+  {
+    name: '--yk-tab-bar-gap',
+    default: 'var(--yk-space-sm, 0.5rem)',
+    description: 'Spacing between the tabs.',
+  },
+  {
+    name: '--yk-tab-bar-bg',
+    default: 'var(--yk-color-surface, #fff)',
+    description: 'Background of the tab bar.',
+  },
+  {
+    name: '--yk-tab-bar-color',
+    default: 'var(--yk-color-text, oklch(26.2% 0.009 248.2))',
+    description: 'Text color of a tab.',
+  },
+  {
+    name: '--yk-tab-bar-border-color',
+    default:
+      'var(--yk-color-border, color-mix(in oklch, var(--yk-color-secondary, oklch(55.8% 0.016 244.9)) 40%, var(--yk-color-surface, white)))',
+    description: 'Color of the line along the bottom of the tab bar.',
+  },
+  {
+    name: '--yk-tab-bar-radius',
+    default: 'var(--yk-radius-md, 0.375rem)',
+    description: 'Corner radius of a tab.',
+  },
+  {
+    name: '--yk-tab-bar-current-bg',
+    default: 'var(--yk-color-primary, oklch(56% 0.228 260))',
+    description: 'Background of the current tab.',
+  },
+  {
+    name: '--yk-tab-bar-current-color',
+    default: 'var(--yk-color-on-tone, #fff)',
+    description: 'Text color of the current tab.',
+  },
+  {
+    name: '--yk-tab-bar-z-index',
+    default: '10',
+    description: 'Stacking level of the bar while sticky.',
+  },
+];
+
+/**
  * CSS custom properties of the audio player.
  */
 const audioFaceProperties = [
@@ -1848,6 +1895,33 @@ export const components = [
         default: 'Pagination',
         description:
           'Accessible name of the navigation landmark; without it the landmark is named Pagination.',
+      },
+    ],
+  },
+  {
+    tag: 'yk-tab-bar',
+    category: 'Components',
+    description:
+      'Tab bar navigation that lays direct links out as equal-width tabs under a navigation landmark, highlights the current page from aria-current, and pins to the top of the scroll container with sticky.',
+    playground: {
+      content:
+        '  <a href="#overview" aria-current="page">Overview</a>\n  <a href="#usage">Usage</a>\n  <a href="#api">API</a>',
+    },
+    cssProperties: tabBarFaceProperties,
+    attributes: [
+      {
+        name: 'aria-label',
+        control: 'text',
+        default: 'Tabs',
+        description:
+          'Accessible name of the navigation landmark; without it the landmark is named Tabs.',
+      },
+      {
+        name: 'sticky',
+        control: 'boolean',
+        default: 'unset',
+        description:
+          'Boolean attribute that pins the bar to the top of the scroll container.',
       },
     ],
   },

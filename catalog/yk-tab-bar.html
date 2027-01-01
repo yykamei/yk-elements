@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>&lt;yk-tab-bar&gt; — yk-elements</title>
+    <link rel="stylesheet" href="../tokens.css" />
+    <link rel="stylesheet" href="../fouc.css" />
+    <link rel="stylesheet" href="./catalog.css" />
+    <script type="module" src="../src/components/yk-theme-init.js" blocking="render"></script>
+    <script type="module" src="../index.js" blocking="render"></script>
+    <script type="module" src="./catalog.js" blocking="render"></script>
+  </head>
+  <body data-component="yk-tab-bar">
+    <yk-soft-nav></yk-soft-nav>
+    <div class="catalog">
+      <aside data-sidebar></aside>
+
+      <main>
+        <yk-vstack style="--yk-vstack-gap: var(--yk-space-lg)">
+          <header data-component-header></header>
+
+          <section data-playground></section>
+
+          <section data-interface></section>
+
+          <figure>
+            <figcaption>Basic</figcaption>
+            <yk-pad style="--yk-pad-padding: var(--yk-space-lg)">
+              <yk-tab-bar aria-label="Main tabs">
+                <a href="#overview">Overview</a>
+                <a href="#usage">Usage</a>
+                <a href="#api">API</a>
+              </yk-tab-bar>
+            </yk-pad>
+            <pre><code>&lt;yk-tab-bar aria-label="Main tabs"&gt;
+  &lt;a href="/overview"&gt;Overview&lt;/a&gt;
+  &lt;a href="/usage"&gt;Usage&lt;/a&gt;
+  &lt;a href="/api"&gt;API&lt;/a&gt;
+&lt;/yk-tab-bar&gt;</code></pre>
+          </figure>
+
+          <figure>
+            <figcaption>Current tab</figcaption>
+            <yk-pad style="--yk-pad-padding: var(--yk-space-lg)">
+              <yk-tab-bar>
+                <a href="#overview">Overview</a>
+                <a href="#usage" aria-current="page">Usage</a>
+                <a href="#api">API</a>
+              </yk-tab-bar>
+            </yk-pad>
+            <pre><code>&lt;yk-tab-bar&gt;
+  &lt;a href="/overview"&gt;Overview&lt;/a&gt;
+  &lt;a href="/usage" aria-current="page"&gt;Usage&lt;/a&gt;
+  &lt;a href="/api"&gt;API&lt;/a&gt;
+&lt;/yk-tab-bar&gt;</code></pre>
+          </figure>
+
+          <figure>
+            <figcaption>Sticky</figcaption>
+            <yk-pad style="--yk-pad-padding: var(--yk-space-lg)">
+              <div
+                style="block-size: 12rem; overflow: auto; border: 1px solid var(--yk-color-border); border-radius: var(--yk-radius-md)"
+              >
+                <yk-tab-bar sticky>
+                  <a href="#overview">Overview</a>
+                  <a href="#usage" aria-current="page">Usage</a>
+                  <a href="#api">API</a>
+                </yk-tab-bar>
+                <p style="block-size: 24rem; padding: var(--yk-space-md)">
+                  Scroll this box to keep the tab bar at the top.
+                </p>
+              </div>
+            </yk-pad>
+            <pre><code>&lt;div style="block-size: 12rem; overflow: auto"&gt;
+  &lt;yk-tab-bar sticky&gt;
+    &lt;a href="/overview"&gt;Overview&lt;/a&gt;
+    &lt;a href="/usage" aria-current="page"&gt;Usage&lt;/a&gt;
+    &lt;a href="/api"&gt;API&lt;/a&gt;
+  &lt;/yk-tab-bar&gt;
+  &lt;p&gt;Scroll this box to keep the tab bar at the top.&lt;/p&gt;
+&lt;/div&gt;</code></pre>
+          </figure>
+        </yk-vstack>
+      </main>
+
+      <footer>
+        <a href="https://github.com/yykamei/yk-elements">github.com/yykamei/yk-elements</a>
+      </footer>
+    </div>
+  </body>
+</html>

@@ -31,6 +31,7 @@ const VARIATIONS = {
   'yk-dialog': 4,
   'yk-progress': 4,
   'yk-pagination': 3,
+  'yk-tab-bar': 3,
   'yk-audio': 6,
   'yk-input-text': 9,
   'yk-input-email': 10,
@@ -1308,6 +1309,7 @@ test('library entry point and tokens load successfully', async () => {
   expect(customElements.get('yk-header-menu')).toBeDefined();
   expect(customElements.get('yk-footer')).toBeDefined();
   expect(customElements.get('yk-footer-links')).toBeDefined();
+  expect(customElements.get('yk-tab-bar')).toBeDefined();
   expect(customElements.get('yk-soft-nav')).toBeDefined();
   expect(customElements.get('yk-scroll-restore')).toBeDefined();
   expect(customElements.get('yk-input-text')).toBeDefined();
