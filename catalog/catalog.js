@@ -1902,7 +1902,7 @@ export const components = [
     tag: 'yk-tab-bar',
     category: 'Components',
     description:
-      'Tab bar navigation that lays direct links out as equal-width tabs under a navigation landmark, highlights the current page from aria-current, and pins to the top of the scroll container with sticky.',
+      'Tab bar navigation that lays direct links out as equal-width tabs under a navigation landmark, highlights the current tab from aria-current, moves aria-current to the tab selected by click, tap, or keyboard without cancelling navigation, and pins to the top of the scroll container with sticky.',
     playground: {
       content:
         '  <a href="#overview" aria-current="page">Overview</a>\n  <a href="#usage">Usage</a>\n  <a href="#api">API</a>',

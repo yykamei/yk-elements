@@ -341,6 +341,19 @@ test('the yk-input-search catalog shows the decorative icon and describes it', a
   });
 });
 
+test('the yk-tab-bar catalog switches the current tab when a tab is selected', async () => {
+  const iframe = await loadIframe('/catalog/yk-tab-bar.html');
+  const doc = iframe.contentDocument;
+  const host = doc.querySelector('figure yk-tab-bar');
+  const tabs = [...host.querySelectorAll('a')];
+  expect(host.querySelector('[aria-current="page"]')).toBeNull();
+
+  tabs[2].click();
+
+  expect(tabs[2].getAttribute('aria-current')).toBe('page');
+  expect(host.querySelectorAll('[aria-current="page"]').length).toBe(1);
+});
+
 test('the yk-soft-nav page omits the playground and interface sections', async () => {
   const doc = await fetchHtml('/catalog/yk-soft-nav.html');
   expect(doc.querySelector('[data-playground]')).toBeNull();

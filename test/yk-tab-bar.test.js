@@ -247,6 +247,173 @@ test('shows a focus ring when a link receives keyboard focus', async () => {
   expect(style.outlineWidth).toBe('2px');
 });
 
+test('switches the current tab when a tab is clicked', async () => {
+  const host = makeTabBar();
+  const [overview, usage, api] = host.querySelectorAll('a');
+
+  await userEvent.click(api);
+
+  expect(api.getAttribute('aria-current')).toBe('page');
+  expect(usage.hasAttribute('aria-current')).toBe(false);
+  expect(overview.hasAttribute('aria-current')).toBe(false);
+  expect(host.querySelectorAll('[aria-current="page"]').length).toBe(1);
+});
+
+test('switches the current tab when a tab is activated with the keyboard', async () => {
+  const host = makeTabBar();
+  const [, usage, api] = host.querySelectorAll('a');
+
+  api.focus();
+  expect(document.activeElement).toBe(api);
+  await userEvent.keyboard('{Enter}');
+
+  expect(api.getAttribute('aria-current')).toBe('page');
+  expect(usage.hasAttribute('aria-current')).toBe(false);
+  expect(host.querySelectorAll('[aria-current="page"]').length).toBe(1);
+});
+
+test('does not cancel the link click when selecting a tab', async () => {
+  const host = makeTabBar();
+  const api = host.querySelectorAll('a')[2];
+  let defaultPreventedAtLink = null;
+  api.addEventListener('click', (event) => {
+    defaultPreventedAtLink = event.defaultPrevented;
+  });
+
+  await userEvent.click(api);
+
+  expect(defaultPreventedAtLink).toBe(false);
+  expect(api.getAttribute('aria-current')).toBe('page');
+});
+
+test('switches the current tab even when the application cancels navigation', async () => {
+  const host = makeTabBar();
+  const overview = host.querySelector('a');
+  let prevented = false;
+  overview.addEventListener('click', (event) => {
+    event.preventDefault();
+    prevented = true;
+  });
+
+  await userEvent.click(overview);
+
+  expect(prevented).toBe(true);
+  expect(overview.getAttribute('aria-current')).toBe('page');
+  expect(host.querySelectorAll('[aria-current="page"]').length).toBe(1);
+});
+
+test('leaves the current tab unchanged for modified clicks', () => {
+  for (const init of [
+    { ctrlKey: true },
+    { metaKey: true },
+    { shiftKey: true },
+    { altKey: true },
+  ]) {
+    const host = makeTabBar();
+    const api = host.querySelectorAll('a')[2];
+    const event = new MouseEvent('click', {
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      button: 0,
+      ...init,
+    });
+    api.addEventListener('click', (click) => click.preventDefault(), {
+      once: true,
+    });
+
+    api.dispatchEvent(event);
+
+    expect(api.hasAttribute('aria-current'), JSON.stringify(init)).toBe(false);
+    expect(host.querySelector('[aria-current="page"]')?.textContent).toBe(
+      'Usage',
+    );
+  }
+});
+
+test('leaves the current tab unchanged for clicks that do not select the tab in place', () => {
+  const cases = [
+    {
+      name: 'non-primary button',
+      prepare: () => ({ button: 1 }),
+    },
+    {
+      name: 'target _blank',
+      prepare: (link) => {
+        link.setAttribute('target', '_blank');
+        return {};
+      },
+    },
+    {
+      name: 'download',
+      prepare: (link) => {
+        link.setAttribute('download', 'api.html');
+        return {};
+      },
+    },
+    {
+      name: 'aria-disabled',
+      prepare: (link) => {
+        link.setAttribute('aria-disabled', 'true');
+        return {};
+      },
+    },
+    {
+      name: 'missing href',
+      prepare: (link) => {
+        link.removeAttribute('href');
+        return {};
+      },
+    },
+  ];
+
+  for (const { name, prepare } of cases) {
+    const host = makeTabBar();
+    const api = host.querySelectorAll('a')[2];
+    const init = prepare(api);
+    const event = new MouseEvent('click', {
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      button: 0,
+      ...init,
+    });
+    api.addEventListener('click', (click) => click.preventDefault(), {
+      once: true,
+    });
+
+    api.dispatchEvent(event);
+
+    expect(api.hasAttribute('aria-current'), name).toBe(false);
+    expect(host.querySelector('[aria-current="page"]')?.textContent, name).toBe(
+      'Usage',
+    );
+  }
+});
+
+test('ignores links that are not direct children of the tab bar', () => {
+  const host = makeTabBar(`
+    <a href="#overview">Overview</a>
+    <a href="#usage" aria-current="page">Usage</a>
+    <span><a href="#api">API</a></span>
+  `);
+  const nested = host.querySelector('span a');
+
+  nested.dispatchEvent(
+    new MouseEvent('click', {
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      button: 0,
+    }),
+  );
+
+  expect(nested.hasAttribute('aria-current')).toBe(false);
+  expect(host.querySelector('[aria-current="page"]')?.textContent).toBe(
+    'Usage',
+  );
+});
+
 test('disables transitions under reduced motion', async () => {
   const host = makeTabBar();
 
