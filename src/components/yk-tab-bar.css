@@ -1,0 +1,115 @@
+:host {
+  --_tab-bar-gap: var(--yk-tab-bar-gap, var(--yk-space-sm, 0.5rem));
+  --_tab-bar-radius: var(--yk-tab-bar-radius, var(--yk-radius-md, 0.375rem));
+  --_tab-bar-face: var(--yk-tab-bar-bg, var(--yk-color-surface, #fff));
+  --_tab-bar-ink: var(
+    --yk-tab-bar-color,
+    var(--yk-color-text, oklch(26.2% 0.009 248.2))
+  );
+  --_tab-bar-edge: var(
+    --yk-tab-bar-border-color,
+    var(
+      --yk-color-border,
+      color-mix(
+        in oklch,
+        var(--yk-color-secondary, oklch(55.8% 0.016 244.9)) 40%,
+        var(--yk-color-surface, white)
+      )
+    )
+  );
+  --_tab-bar-current-face: var(
+    --yk-tab-bar-current-bg,
+    var(--yk-color-primary, oklch(56% 0.228 260))
+  );
+  --_tab-bar-current-ink: var(
+    --yk-tab-bar-current-color,
+    var(--yk-color-on-tone, #fff)
+  );
+  --_tab-bar-focus: var(
+    --yk-color-focus-ring,
+    color-mix(
+      in oklch,
+      var(--yk-color-primary, oklch(56% 0.228 260)) 25%,
+      transparent
+    )
+  );
+
+  display: block;
+  color: var(--_tab-bar-ink);
+  background-color: var(--_tab-bar-face);
+  border-block-end: 1px solid var(--_tab-bar-edge);
+}
+
+/* The host's block display would otherwise beat the UA [hidden] rule. */
+:host([hidden]) {
+  display: none;
+}
+
+:host([sticky]) {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--yk-tab-bar-z-index, 10);
+}
+
+nav {
+  display: flex;
+  align-items: stretch;
+  gap: var(--_tab-bar-gap);
+}
+
+::slotted(a) {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-block: var(--yk-space-sm, 0.5rem);
+  padding-inline: var(--yk-space-sm, 0.5rem);
+  font: inherit;
+  line-height: 1.5;
+  color: var(--_tab-bar-ink);
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  background-color: transparent;
+  border-radius: var(--_tab-bar-radius);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease-in-out,
+    color 0.15s ease-in-out;
+}
+
+::slotted(a:not([aria-current="page"]):hover) {
+  color: var(--_tab-bar-ink);
+  background-color: color-mix(
+    in oklch,
+    var(--_tab-bar-face) 92%,
+    var(--yk-color-shade, black)
+  );
+}
+
+::slotted(a:not([aria-current="page"]):active) {
+  background-color: color-mix(
+    in oklch,
+    var(--_tab-bar-face) 86%,
+    var(--yk-color-shade, black)
+  );
+}
+
+::slotted(a:focus-visible) {
+  outline: 2px solid var(--_tab-bar-focus);
+  outline-offset: 2px;
+}
+
+::slotted([aria-current="page"]) {
+  color: var(--_tab-bar-current-ink);
+  background-color: var(--_tab-bar-current-face);
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::slotted(a) {
+    transition: none;
+  }
+}

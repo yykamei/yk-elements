@@ -147,6 +147,13 @@ const DEMOS = [
     also: [['nav[part="nav"]', 1]],
   },
   {
+    tag: 'yk-tab-bar',
+    sheets: 1,
+    controls: 'slot',
+    count: 1,
+    also: [['nav[part="nav"]', 1]],
+  },
+  {
     tag: 'yk-audio',
     sheets: 1,
     controls: 'audio',
@@ -292,6 +299,12 @@ test('generated snippets carry working attribute mirrors', async () => {
   expect(
     pagination.shadowRoot.querySelector('nav').getAttribute('aria-label'),
   ).toBe('Pagination');
+
+  const tabBar = doc.querySelector('[data-demo="yk-tab-bar"] yk-tab-bar');
+  expect(
+    tabBar.shadowRoot.querySelector('nav').getAttribute('aria-label'),
+  ).toBe('Tabs');
+  expect(tabBar.hasAttribute('sticky')).toBe(true);
 
   const item = doc.querySelector(
     '[data-demo="yk-field-list-item"] yk-field-list-item',

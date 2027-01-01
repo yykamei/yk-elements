@@ -290,6 +290,14 @@ const entries = [
       '<a href="?page=1">1</a><span aria-current="page">2</span><a href="?page=3">3</a>',
   },
   {
+    tag: 'yk-tab-bar',
+    stylesheets: ['src/components/yk-tab-bar.css'],
+    shadow: '<nav part="nav"><slot></slot></nav>',
+    attrs: 'sticky',
+    light:
+      '<a href="#overview">Overview</a><a href="#usage" aria-current="page">Usage</a><a href="#api">API</a>',
+  },
+  {
     tag: 'yk-audio',
     stylesheets: ['src/components/yk-audio.css'],
     shadow:
