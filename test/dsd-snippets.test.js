@@ -305,6 +305,13 @@ test('generated snippets carry working attribute mirrors', async () => {
     tabBar.shadowRoot.querySelector('nav').getAttribute('aria-label'),
   ).toBe('Tabs');
   expect(tabBar.hasAttribute('sticky')).toBe(true);
+  const apiTab = [...tabBar.querySelectorAll('a')].find(
+    (link) => link.textContent === 'API',
+  );
+  apiTab.addEventListener('click', (event) => event.preventDefault());
+  apiTab.click();
+  expect(apiTab.getAttribute('aria-current')).toBe('page');
+  expect(tabBar.querySelectorAll('[aria-current="page"]').length).toBe(1);
 
   const item = doc.querySelector(
     '[data-demo="yk-field-list-item"] yk-field-list-item',
