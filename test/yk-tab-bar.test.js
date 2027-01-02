@@ -147,6 +147,11 @@ test('stays pinned to the top of a scroll container while scrolled', async () =>
 
 test('highlights the current page with the current-page tokens', async () => {
   const host = makeTabBar();
+  for (const link of host.querySelectorAll('a')) {
+    // Tabs transition their colors; disable the transition so the tokens
+    // resolve to their final values within the frame.
+    link.style.transition = 'none';
+  }
   host.style.setProperty('--yk-tab-bar-bg', 'rgb(10, 20, 30)');
   host.style.setProperty('--yk-tab-bar-color', 'rgb(7, 8, 9)');
   host.style.setProperty('--yk-tab-bar-current-bg', 'rgb(1, 2, 3)');
@@ -176,6 +181,11 @@ test('highlights the current page with the current-page tokens', async () => {
 
 test('restyles the bar and tabs through component tokens', async () => {
   const host = makeTabBar();
+  for (const link of host.querySelectorAll('a')) {
+    // Tabs transition their colors; disable the transition so the tokens
+    // resolve to their final values within the frame.
+    link.style.transition = 'none';
+  }
   host.style.setProperty('--yk-tab-bar-gap', '7px');
   host.style.setProperty('--yk-tab-bar-bg', 'rgb(1, 2, 3)');
   host.style.setProperty('--yk-tab-bar-color', 'rgb(4, 5, 6)');

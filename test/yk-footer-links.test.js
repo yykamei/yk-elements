@@ -112,11 +112,15 @@ test('styles slotted anchors through the footer link tokens', async () => {
     heading: 'Resources',
     innerHTML: '<a href="/docs">Docs</a>',
   });
+  const link = host.querySelector('a');
+  // Links transition their color; disable the transition so the tokens
+  // resolve to their final values within the frame.
+  link.style.transition = 'none';
   host.style.setProperty('--yk-footer-link-color', 'rgb(9, 8, 7)');
   host.style.setProperty('--yk-footer-link-font-size', '17px');
   await frame();
 
-  const linkStyle = getComputedStyle(host.querySelector('a'));
+  const linkStyle = getComputedStyle(link);
   expect(linkStyle.color).toBe('rgb(9, 8, 7)');
   expect(linkStyle.fontSize).toBe('17px');
   expect(linkStyle.textDecorationLine).toBe('none');

@@ -91,6 +91,10 @@ test('lays the page links in a centered wrapping row with a gap', async () => {
 
 test('styles slotted links through the pagination tokens', async () => {
   const host = makePagination();
+  const link = host.querySelector('a');
+  // The face transitions its colors; disable the transition so the tokens
+  // resolve to their final values within the frame.
+  link.style.transition = 'none';
   host.style.setProperty('--yk-pagination-item-min-size', '44px');
   host.style.setProperty('--yk-pagination-bg', 'rgb(1, 2, 3)');
   host.style.setProperty('--yk-pagination-color', 'rgb(4, 5, 6)');
@@ -98,7 +102,7 @@ test('styles slotted links through the pagination tokens', async () => {
   host.style.setProperty('--yk-pagination-radius', '5px');
   await frame();
 
-  const style = getComputedStyle(host.querySelector('a'));
+  const style = getComputedStyle(link);
   expect(style.backgroundColor).toBe('rgb(1, 2, 3)');
   expect(style.color).toBe('rgb(4, 5, 6)');
   expect(style.borderColor).toBe('rgb(7, 8, 9)');
@@ -109,11 +113,15 @@ test('styles slotted links through the pagination tokens', async () => {
 
 test('highlights the current page with the current-page tokens', async () => {
   const host = makePagination();
+  const current = host.querySelector('[aria-current="page"]');
+  // The face transitions its colors; disable the transition so the tokens
+  // resolve to their final values within the frame.
+  current.style.transition = 'none';
   host.style.setProperty('--yk-pagination-current-bg', 'rgb(1, 2, 3)');
   host.style.setProperty('--yk-pagination-current-color', 'rgb(4, 5, 6)');
   await frame();
 
-  const style = getComputedStyle(host.querySelector('[aria-current="page"]'));
+  const style = getComputedStyle(current);
   expect(style.backgroundColor).toBe('rgb(1, 2, 3)');
   expect(style.color).toBe('rgb(4, 5, 6)');
 });
