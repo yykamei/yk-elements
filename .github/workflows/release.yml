@@ -91,7 +91,7 @@ jobs:
 
   verify:
     needs: check-release
-    if: always() && (github.event_name == 'workflow_dispatch' || needs.check-release.outputs.release_needed == 'true')
+    if: ${{ !failure() && !cancelled() && (github.event_name == 'workflow_dispatch' || needs.check-release.outputs.release_needed == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -137,7 +137,7 @@ jobs:
 
   create-release-pr:
     needs: verify
-    if: github.event_name == 'workflow_dispatch'
+    if: ${{ !failure() && !cancelled() && github.event_name == 'workflow_dispatch' && needs.verify.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
