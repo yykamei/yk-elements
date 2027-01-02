@@ -6,6 +6,9 @@ on:
       version:
         description: 'Version to release as X.Y.Z (no "v" prefix). Empty releases the next patch after the published version.'
         required: false
+  push:
+    branches:
+      - main
 
 permissions: {}
 
@@ -14,18 +17,93 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check-release:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      release_needed: ${{ steps.decide.outputs.release_needed }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Decide whether a release is needed
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            safe_version=${version//$'\n'/ }
+            safe_version=${safe_version//$'\r'/ }
+            echo "::error::package.json version must be X.Y.Z (e.g. 0.2.0), got '$safe_version'"
+            exit 1
+          fi
+          tag_exists=false
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null 2>&1; then
+            tag_exists=true
+          fi
+          release_exists=false
+          if gh release view "v$version" >/dev/null 2>&1; then
+            release_exists=true
+          fi
+          npm_exists=false
+          if npm view "@yykamei/yk-elements@$version" version >/dev/null 2>&1; then
+            npm_exists=true
+          fi
+          if [ "$tag_exists" = true ] && [ "$release_exists" = true ] && [ "$npm_exists" = true ]; then
+            echo "v$version is already tagged, released, and published; skipping"
+            echo "release_needed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "v$version needs release: tag=$tag_exists release=$release_exists npm=$npm_exists"
+            branch="release/v$version"
+            prs=$(gh api "repos/$REPOSITORY/commits/$TARGET_SHA/pulls")
+            if ! jq -e --arg branch "$branch" --arg repo "$REPOSITORY" --arg sha "$TARGET_SHA" '
+              type == "array" and
+              any(.[];
+                .state == "closed" and
+                .merged == true and
+                .base.ref == "main" and
+                .head.ref == $branch and
+                .head.repo.full_name == $repo and
+                .user.login == "github-actions[bot]" and
+                .merge_commit_sha == $sha
+              )
+            ' <<< "$prs" >/dev/null; then
+              echo "::error::$TARGET_SHA is not the merge commit of a release pull request for $branch"
+              exit 1
+            fi
+            echo "release_needed=true" >> "$GITHUB_OUTPUT"
+          fi
+
   verify:
+    needs: check-release
+    if: always() && (github.event_name == 'workflow_dispatch' || needs.check-release.outputs.release_needed == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     outputs:
       commit: ${{ steps.commit.outputs.sha }}
+      dist_sha256: ${{ steps.dist.outputs.sha256 }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ github.event_name == 'workflow_dispatch' && 'main' || github.sha }}
           persist-credentials: false
       - name: Record the tested commit
         id: commit
@@ -43,6 +121,12 @@ jobs:
         run: npx --no-install playwright install --with-deps chromium
       - name: Run tests
         run: npm test
+      - name: Record the built dist digest
+        id: dist
+        run: |
+          set -euo pipefail
+          digest=$(find dist -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | awk '{print $1}')
+          echo "sha256=$digest" >> "$GITHUB_OUTPUT"
       - name: Upload the built dist
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -51,21 +135,22 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
-  release:
+  create-release-pr:
     needs: verify
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment:
+      name: release
     permissions:
-      contents: write # Commit the version bump and create the tag and GitHub Release
-      id-token: write # Required for npm trusted publishing (OIDC)
+      contents: write # Push the release branch
+      pull-requests: write # Open the version bump pull request
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
-          # This job pushes the bump commit and tag, so unlike the other
-          # checkouts it keeps the token that checkout stores in .git/config.
-          persist-credentials: true
+          persist-credentials: false
       - name: Check the tested commit is still main
         env:
           TESTED_SHA: ${{ needs.verify.outputs.commit }}
@@ -80,15 +165,7 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org
           package-manager-cache: false
-      - name: Download the built dist
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: dist
-          path: dist
-      - name: Verify the built dist
-        run: test -f dist/index.js
       - name: Resolve version
         id: version
         env:
@@ -96,21 +173,31 @@ jobs:
         run: |
           set -euo pipefail
           npm_latest=$(npm view "@yykamei/yk-elements" version)
+          if ! [[ "$npm_latest" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            safe_npm_latest=${npm_latest//$'\n'/ }
+            safe_npm_latest=${safe_npm_latest//$'\r'/ }
+            echo "::error::published version must be X.Y.Z (e.g. 0.2.0), got '$safe_npm_latest'"
+            exit 1
+          fi
           if [ -n "$INPUT_VERSION" ]; then
             version="$INPUT_VERSION"
           else
-            if ! [[ "$npm_latest" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-              echo "::error::published version must be X.Y.Z (e.g. 0.2.0), got '${npm_latest//$'\n'/ }'"
-              exit 1
-            fi
             version=$(NPM_LATEST="$npm_latest" node -p "const [major, minor, patch] = process.env.NPM_LATEST.split('.').map(Number); \`\${major}.\${minor}.\${patch + 1}\`")
             echo "No version input; releasing $version (next patch after the published $npm_latest)"
           fi
           if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::version must be X.Y.Z (e.g. 0.2.0), got '$version'"
+            safe_version=${version//$'\n'/ }
+            safe_version=${safe_version//$'\r'/ }
+            echo "::error::version must be X.Y.Z (e.g. 0.2.0), got '$safe_version'"
             exit 1
           fi
           pkg=$(node -p "require('./package.json').version")
+          if ! [[ "$pkg" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            safe_pkg=${pkg//$'\n'/ }
+            safe_pkg=${safe_pkg//$'\r'/ }
+            echo "::error::package.json version must be X.Y.Z (e.g. 0.2.0), got '$safe_pkg'"
+            exit 1
+          fi
           older() { printf '%s\n%s\n' "$1" "$2" | sort -V | head -n 1; }
           if [ "$version" != "$npm_latest" ] && [ "$(older "$version" "$npm_latest")" = "$version" ]; then
             echo "::error::version $version is older than the published $npm_latest"
@@ -121,7 +208,36 @@ jobs:
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Check for an existing release PR
+        id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          branch="release/v$VERSION"
+          prs=$(gh pr list --head "$branch" --base main --state open \
+            --json number,author,headRefName,headRepository,isCrossRepository)
+          if [ "$(jq 'length' <<< "$prs")" -eq 0 ]; then
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! jq -e --arg branch "$branch" --arg repo "$REPOSITORY" '
+            length == 1 and
+            .[0].author.login == "github-actions[bot]" and
+            .[0].isCrossRepository == false and
+            .[0].headRepository.nameWithOwner == $repo and
+            .[0].headRefName == $branch
+          ' <<< "$prs" >/dev/null; then
+            echo "::error::unexpected open pull request exists for $branch; refusing to continue"
+            exit 1
+          fi
+          number=$(jq -r '.[0].number' <<< "$prs")
+          echo "Release PR #$number is already open for $branch; skipping"
+          echo "skip=true" >> "$GITHUB_OUTPUT"
       - name: Bump package version
+        if: steps.existing.outputs.skip != 'true'
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
@@ -133,41 +249,157 @@ jobs:
             npm version "$VERSION" --no-git-tag-version --ignore-scripts
           fi
       - name: Update README CDN version
+        if: steps.existing.outputs.skip != 'true'
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
           sed -i -E "s|(yk-elements)@[0-9]+\.[0-9]+\.[0-9]+|\1@$VERSION|g" README.md
-      # A push authenticated with GITHUB_TOKEN does not start other workflows, so
-      # this bump commit does not rerun CI or redeploy Pages. The verify job already
-      # gated it on lint and tests, and the commit only changes the version fields
-      # and the README CDN link.
-      - name: Commit and push the version bump
+      - name: Commit and open the version bump PR
+        if: steps.existing.outputs.skip != 'true'
         env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TESTED_SHA: ${{ needs.verify.outputs.commit }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
+          if git diff --quiet && git diff --cached --quiet; then
+            echo "No version bump changes for v$VERSION; skipping PR creation"
+            exit 0
+          fi
+          branch="release/v$VERSION"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
           git add package.json package-lock.json README.md
-          if git diff --cached --quiet; then
-            echo "No changes to commit"
+          git commit -m "chore(release): v$VERSION"
+          remote_sha=$(git ls-remote --heads origin "$branch" | awk '{print $1}')
+          git_with_token() {
+            git -c credential.https://github.com.helper= \
+              -c credential.https://github.com.helper='!f() { echo username=x-access-token; echo "password=$GITHUB_TOKEN"; }; f' "$@"
+          }
+          if [ -n "$remote_sha" ]; then
+            git_with_token push --force-with-lease="refs/heads/$branch:$remote_sha" origin "HEAD:refs/heads/$branch"
           else
-            git commit -m "chore(release): v$VERSION"
-            git push origin main
+            git_with_token push origin "HEAD:refs/heads/$branch"
+          fi
+          body="$RUNNER_TEMP/release-pr-body.md"
+          cat > "$body" <<EOF
+          ## Summary
+
+          Bump the package version and README CDN reference to v$VERSION.
+
+          \`npm run lint\` and \`npm test\` passed on \`main\` at \`$TESTED_SHA\` in [the Release workflow run]($RUN_URL). Because this PR is created with \`GITHUB_TOKEN\`, CI status checks do not start automatically on it; the merge commit is verified again before the tag, GitHub Release, and npm publish run.
+
+          Merging this PR triggers the Release workflow on \`main\` to create the \`v$VERSION\` tag and GitHub Release and publish the package to npm.
+          EOF
+          gh pr create --base main --head "$branch" --title "chore(release): v$VERSION" --body-file "$body"
+
+  publish:
+    needs: [check-release, verify]
+    if: github.event_name == 'push' && needs.check-release.outputs.release_needed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: release
+    permissions:
+      contents: write # Create the tag and GitHub Release
+      id-token: write # Required for npm trusted publishing (OIDC)
+      pull-requests: read # Verify the merged release pull request
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Resolve the package version
+        id: version
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            safe_version=${version//$'\n'/ }
+            safe_version=${safe_version//$'\r'/ }
+            echo "::error::package.json version must be X.Y.Z (e.g. 0.2.0), got '$safe_version'"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Verify the release pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          TARGET_SHA: ${{ github.sha }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          branch="release/v$VERSION"
+          prs=$(gh api "repos/$REPOSITORY/commits/$TARGET_SHA/pulls")
+          if ! jq -e --arg branch "$branch" --arg repo "$REPOSITORY" --arg sha "$TARGET_SHA" '
+            type == "array" and
+            any(.[];
+              .state == "closed" and
+              .merged == true and
+              .base.ref == "main" and
+              .head.ref == $branch and
+              .head.repo.full_name == $repo and
+              .user.login == "github-actions[bot]" and
+              .merge_commit_sha == $sha
+            )
+          ' <<< "$prs" >/dev/null; then
+            echo "::error::$TARGET_SHA is not the merge commit of a release pull request for $branch"
+            exit 1
+          fi
+          echo "Verified $TARGET_SHA is the merge commit of the release pull request for $branch"
+      - name: Download the built dist
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - name: Verify the built dist
+        env:
+          EXPECTED_SHA256: ${{ needs.verify.outputs.dist_sha256 }}
+        run: |
+          set -euo pipefail
+          test -f dist/index.js
+          actual=$(find dist -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | awk '{print $1}')
+          if [ -z "$EXPECTED_SHA256" ] || [ "$actual" != "$EXPECTED_SHA256" ]; then
+            echo "::error::dist digest mismatch (expected '$EXPECTED_SHA256', got '$actual')"
+            exit 1
           fi
       - name: Create the tag and GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
+          head_sha=$(git rev-parse HEAD)
+          tag_ref="refs/tags/v$VERSION"
+          tag_lines=$(git ls-remote origin "$tag_ref" "$tag_ref^{}")
+          tag_commit=$(awk -v ref="$tag_ref^{}" '$2 == ref {print $1}' <<< "$tag_lines")
+          if [ -z "$tag_commit" ]; then
+            tag_commit=$(awk -v ref="$tag_ref" '$2 == ref {print $1}' <<< "$tag_lines")
+          fi
+          if [ -n "$tag_commit" ] && [ "$tag_commit" != "$head_sha" ]; then
+            echo "::error::existing tag $tag_ref points to $tag_commit, not $head_sha"
+            exit 1
+          fi
           if gh release view "v$VERSION" >/dev/null 2>&1; then
             echo "GitHub Release v$VERSION already exists; skipping"
           else
-            if ! git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null 2>&1; then
+            if [ -z "$tag_commit" ]; then
               git tag -a "v$VERSION" -m "v$VERSION"
-              git push origin "v$VERSION"
+              git -c credential.https://github.com.helper= \
+                -c credential.https://github.com.helper='!f() { echo username=x-access-token; echo "password=$GITHUB_TOKEN"; }; f' \
+                push origin "v$VERSION"
             fi
             gh release create "v$VERSION" --verify-tag --title "v$VERSION" --generate-notes
           fi

@@ -439,13 +439,27 @@ npm run format # format all files (Biome)
 
 Releases run from GitHub Actions: **Actions → Release → Run workflow** on
 `main`, optionally entering the version (`X.Y.Z`, no `v` prefix). Leaving the
-version empty releases the next patch after the version currently on npm. A
-first `verify` job runs lint and tests and builds `dist/`; a second `release`
-job then bumps the version, commits the bump to `main`, creates the `vX.Y.Z`
-tag and GitHub Release with generated notes, and publishes to npm via trusted
-publishing (OIDC). Every step skips work that a previous run already did, so a
-partially completed release can be retried by dispatching the same version
-again (or, when the version was left empty, by dispatching again as-is).
+version empty targets the next patch after the version currently on npm. The
+workflow verifies `main` with lint and tests, bumps the version in
+`package.json`, `package-lock.json`, and the README CDN link, pushes a
+`release/vX.Y.Z` branch, and opens a pull request. If an open pull request for
+that branch was already created by `github-actions[bot]`, the workflow skips
+creating another one; an unexpected open pull request stops the run.
+
+Merging the release pull request runs the same workflow on the pushed `main`
+commit. When the `package.json` version is not yet fully released and the
+pushed commit is the merged `release/vX.Y.Z` pull request created by
+`github-actions[bot]`, the workflow verifies `main` again, checks the built
+`dist/` digest, creates the `vX.Y.Z` tag and GitHub Release with generated notes,
+and publishes to npm via trusted publishing (OIDC). The jobs that write a
+release branch or tag run in the `release` environment. An existing tag must
+point at the tested commit. Normal changes to `main` keep an already released
+version and stop before those steps. Each publish step skips
+work that a previous run already did, so a partially completed release can be
+retried by re-running the Release workflow on `main`. Running the workflow
+manually only creates the version bump pull request and does not publish; when
+`package.json` already has the target version, there is no change to open a
+pull request for.
 
 The package's Trusted Publisher on npmjs.com must name this workflow file
 (`release.yml`); the configuration lives in the package settings there.
