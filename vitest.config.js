@@ -66,6 +66,7 @@ function cssModuleScripts() {
 export default defineConfig({
   plugins: [cssModuleScripts()],
   test: {
+    setupFiles: ['./test/setup.js'],
     browser: {
       enabled: true,
       // The suite asserts light-scheme token values; pin the emulated
