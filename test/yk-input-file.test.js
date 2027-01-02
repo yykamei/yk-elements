@@ -726,6 +726,9 @@ test('the dragover face is styleable through a component token', async () => {
   await new Promise((resolve) => requestAnimationFrame(resolve));
 
   const zone = zoneOf(host);
+  // Resolve the initial computed style before adding the dragover class so
+  // the background change starts a transition.
+  getComputedStyle(zone).backgroundColor;
   dragOver(zone);
   // The face transitions its background, so wait for the transition to end
   // before reading the settled computed value.
